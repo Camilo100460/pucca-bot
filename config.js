@@ -44,7 +44,7 @@ global.sessions = 'Sessions'
 global.bot = 'Serbot' 
 global.AFBots = true
 
-global.namebot = 'Pucca Bot'
+global.namebot = 'PUCCA BOT'
 global.packname = global.namebot
 global.author = 'Camilo'
 global.moneda = 'USD'

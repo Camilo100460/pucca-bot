@@ -407,7 +407,7 @@ export async function AYBot(options) {
                 try {
           const botNumber = path.basename(pathAYBot)
           const configPath = path.join(pathAYBot, 'config.json')
-          let nombreBot = global.namebot || 'Pucca Bot'
+          let nombreBot = global.namebot || 'PUCCA BOT'
           let subConfig = { autoRead: false }
           
           if (fs.existsSync(configPath)) {

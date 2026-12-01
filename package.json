@@ -1,5 +1,5 @@
 {
-  "name": "kachow-bot",
+  "name": "pucca-bot",
   "version": "1.0.0",
   "description": "Multi Device",
   "main": "index.js",
@@ -14,16 +14,16 @@
     "start:raw": "node index.js",
     "fix:sharp": "node scripts/ensure-sharp.js"
   },
-  "homepage": "https://github.com/nexusday/Pain-Bot",
+  "homepage": "https://github.com/Camilo100460/pucca-bot",
   "author": {
     "name": "Sunkovv"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nexusday/Pain-Bot.git"
+    "url": "git+https://github.com/Camilo100460/pucca-bot.git"
   },
   "bugs": {
-    "url": "https://github.com/nexusday/Pain-Bot/issues"
+    "url": "https://github.com/Camilo100460/pucca-bot/issues"
   },
   "license": "GPL-3.0-or-later",
   "dependencies": {

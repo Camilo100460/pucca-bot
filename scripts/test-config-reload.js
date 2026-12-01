@@ -17,10 +17,10 @@ test('la configuración se recarga con una URL de archivo compatible con Windows
   syncBuiltinESMExports()
   try {
     await import('../config.js')
-    assert.equal(global.namebot, 'Pucca Bot')
+    assert.equal(global.namebot, 'PUCCA BOT')
     await import('../config.example.js')
     const configuredName = global.namebot
-    assert.equal(configuredName, 'Pucca Bot')
+    assert.equal(configuredName, 'PUCCA BOT')
     global.namebot = 'Nombre anterior'
     await reload()
     assert.equal(global.namebot, configuredName)

@@ -30,7 +30,7 @@ test('los menús principal y de categorías usan la misma imagen', async () => {
   global.ownerLid = []
   global.mods = []
   global.plugins = {}
-  global.namebot = 'Pucca Bot'
+  global.namebot = 'PUCCA BOT'
   global.db = { data: { bienvenidas: {} } }
   const m = { chat: 'group', sender: '222222@s.whatsapp.net', isGroup: false }
 
@@ -47,7 +47,7 @@ test('los menús principal y de categorías usan la misma imagen', async () => {
   assert.deepEqual(sent[3].image, readFileSync(MENU_IMAGE))
   assert.equal(context.mainImg, MENU_IMAGE)
   for (const text of [sent[0].caption, sent[1].caption, sent[3].caption, sent[4].text]) {
-    assert.match(text, /Pucca Bot/)
+    assert.match(text, /PUCCA BOT/)
     assert.doesNotMatch(text, /RADIADOR SPRINGS|Piston Cup|KACHOW|PAIN[\s_-]*BOT/i)
     assert.doesNotMatch(text, /\.(?:kicktodos|expulsartodos)\b/i)
   }

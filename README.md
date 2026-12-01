@@ -1,4 +1,4 @@
-# Pucca Bot
+# PUCCA BOT
 
 **By Sunkovv**
 
@@ -16,21 +16,22 @@
 
 Bot de WhatsApp multi-dispositivo (Baileys). Descargas, IA, administración de grupos, RPG, stickers y más.
 
-El repositorio **incluye `node_modules`**. No es necesario ejecutar `npm install`: clona y arranca.
+El repositorio no incluye `node_modules`. Instala las dependencias con `npm install` antes de iniciar.
 
 ```
-git clone https://github.com/nexusday/pain-bot.git
-cd pain-bot
+git clone https://github.com/Camilo100460/pucca-bot.git
+cd pucca-bot
+npm install
 npm start
 ```
 
 | | |
 |---|---|
-| **Repositorio** | [github.com/nexusday/pain-bot](https://github.com/nexusday/pain-bot) |
+| **Repositorio** | [github.com/Camilo100460/pucca-bot](https://github.com/Camilo100460/pucca-bot) |
 | **Comunidad** | [Grupo de WhatsApp](https://chat.whatsapp.com/DlkiS0Xmqby3Rc8EBlL7k7) |
 | **Hosting** | [NexCodea — hosting para bot barato](https://clientes.nexcodea.com/) |
 | **Runtime** | Node.js 20+ |
-| **Dependencias** | Incluidas en el repo (`node_modules`) |
+| **Dependencias** | Se instalan localmente con `npm install` |
 | **Licencia** | GPL-3.0-or-later |
 
 ---
@@ -58,9 +59,9 @@ npm start
 | Node.js | 20 LTS o superior |
 | Git | versión reciente |
 | FFmpeg | recomendado (audio, video, stickers) |
-| Espacio | el clone es pesado por `node_modules` (~cientos de MB) |
+| Espacio | reserva espacio para las dependencias instaladas (`node_modules`) |
 
-No hace falta `npm` salvo que quieras reinstalar dependencias a mano.
+Se necesita `npm` para instalar las dependencias del proyecto.
 
 ---
 
@@ -69,8 +70,9 @@ No hace falta `npm` salvo que quieras reinstalar dependencias a mano.
 Windows, Linux o macOS:
 
 ```bash
-git clone https://github.com/nexusday/pain-bot.git
-cd pain-bot
+git clone https://github.com/Camilo100460/pucca-bot.git
+cd pucca-bot
+npm install
 npm start
 ```
 
@@ -112,12 +114,13 @@ node -v && git --version
 
 ### Clonar y arrancar
 
-**No hace falta `npm install`.** Con clonar basta:
+El repositorio no incluye los módulos. Instálalos antes de arrancar:
 
 ```bash
 cd ~
-git clone https://github.com/nexusday/pain-bot.git
-cd pain-bot
+git clone https://github.com/Camilo100460/pucca-bot.git
+cd pucca-bot
+npm install --no-bin-links
 npm start
 ```
 
@@ -138,7 +141,7 @@ El bot obtiene la versión actual de WhatsApp Web y, si falla, usa la versión p
 ### Arranque
 
 ```bash
-cd pain-bot   # o: cd ~/pain-bot en Termux
+cd pucca-bot   # o: cd ~/pucca-bot en Termux
 npm start
 ```
 
@@ -179,23 +182,23 @@ Para mantener el bot en segundo plano sin dejar la terminal abierta:
 
 ```bash
 npm install -g pm2
-cd ~/pain-bot
+cd ~/pucca-bot
 ```
 
 **Importante:** vincula primero con `npm start` y el código. Cuando la sesión ya esté en `Sessions/`:
 
 ```bash
-pm2 start index.js --name kachowbot
+pm2 start index.js --name pucca-bot
 pm2 save
 ```
 
 | Comando | Acción |
 |---------|--------|
 | `pm2 status` | Estado del proceso |
-| `pm2 logs kachowbot` | Logs en vivo |
-| `pm2 restart kachowbot` | Reiniciar |
-| `pm2 stop kachowbot` | Detener |
-| `pm2 delete kachowbot` | Eliminar de PM2 |
+| `pm2 logs pucca-bot` | Logs en vivo |
+| `pm2 restart pucca-bot` | Reiniciar |
+| `pm2 stop pucca-bot` | Detener |
+| `pm2 delete pucca-bot` | Eliminar de PM2 |
 
 Recuperar PM2 al reabrir Termux:
 
@@ -287,14 +290,14 @@ Los comandos `.ia`, `.gpt` y `.chatgpt`, las consultas generales de `.bot` y las
 ollama pull qwen2.5:3b
 ```
 
-La descarga inicial requiere internet; las consultas posteriores se procesan localmente. Para cambiar el modelo o la dirección del servicio, configura `KACHOWBOT_OLLAMA_MODEL` o `KACHOWBOT_OLLAMA_URL` en el entorno donde arranques el bot.
+La descarga inicial requiere internet; las consultas posteriores se procesan localmente. El nombre visible del bot se configura con `global.namebot` en `config.js`.
 
 ---
 
 ## Estructura
 
 ```text
-pain-bot/
+pucca-bot/
 ├── config.js         Configuración global
 ├── index.js          Entrada
 ├── main.js           Conexión y ciclo
@@ -307,20 +310,21 @@ pain-bot/
 └── package.json
 ```
 
-Los plugins suelen recargarse al guardar. Si no aparece uno nuevo, reinicia con `npm start` o `pm2 restart kachowbot`.
+Los plugins suelen recargarse al guardar. Si no aparece uno nuevo, reinicia con `npm start` o `pm2 restart pucca-bot`.
 
 ---
 
 ## Actualizar
 
 ```bash
-cd pain-bot
+cd pucca-bot
 git pull origin main
+npm install
 npm start
-# o: pm2 restart kachowbot
+# o: pm2 restart pucca-bot
 ```
 
-No hace falta `npm install` tras el pull mientras `node_modules` venga actualizado en el repo.
+Ejecuta `npm install` después del pull si cambiaron las dependencias.
 
 Haz backup de `Sessions/` y de tu `config.js` antes de un `git pull` si tocaste owners o APIs.
 
@@ -367,11 +371,11 @@ Uso personal o educativo. Respeta las [políticas de WhatsApp](https://www.whats
 
 | | |
 |---|---|
-| **Proyecto** | Pucca Bot |
+| **Proyecto** | PUCCA BOT |
 | **By** | Sunkovv |
 | **Núcleo** | [Baileys](https://github.com/WhiskeySockets/Baileys) (WhiskeySockets) |
-| **Repositorio** | https://github.com/nexusday/pain-bot.git |
+| **Repositorio** | https://github.com/Camilo100460/pucca-bot.git |
 
 ---
 
-*Pucca Bot — By Sunkovv*
+*PUCCA BOT — By Sunkovv*

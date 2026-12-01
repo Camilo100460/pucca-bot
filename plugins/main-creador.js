@@ -25,10 +25,10 @@ let handler = async (m, { conn }) => {
   const owners = getConfiguredOwners()
   const ownerLines = owners.length
     ? owners.map(owner => `┃ 👑 *${owner.name}:* +${owner.number}`).join('\n')
-    : '┃ 👑 Contacta al soporte de KACHOW BOT.'
+    : '┃ 👑 Contacta al soporte de PUCCA BOT.'
   const supportGroup = String(global.supportGroup || '').trim()
 
-  const text = `🤖 *KACHOW BOT*\n` +
+  const text = `🤖 *PUCCA BOT*\n` +
     `╭━〔 👑 _*DUEÑO DEL BOT*_ 〕━╮\n` +
     `${ownerLines}\n` +
     `╰━━━━━━━━━━━━━━━╯\n\n` +

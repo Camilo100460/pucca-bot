@@ -37,7 +37,7 @@ handler.all = async function (m, { conn }) {
   if (!rawText || isCommand(rawText, conn)) return
 
   const text = normalizeText(rawText)
-  const mentionsBot = /\b(?:mini(?:[\s-]*bot)?|kachow(?:[\s-]*bot)?|rayo)\b/.test(text)
+  const mentionsBot = /\b(?:mini(?:[\s-]*bot)?|pucca(?:[\s-]*bot)?|kachow(?:[\s-]*bot)?|rayo)\b/.test(text)
   const insultsBot = /\b(no puedes hacer nada|no haces nada|no sirves|inutil|inservible|bot tonto|bot estupido|eres malo|bot malo)\b/.test(text)
   if (!mentionsBot || !insultsBot) return
 

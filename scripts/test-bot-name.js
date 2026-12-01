@@ -37,7 +37,7 @@ test('notas y mensajes a sub-bots usan el nombre configurado', async () => {
     sendMessage: async (chat, content) => sent.push(content)
   }
   global.conn = conn
-  global.namebot = 'Pucca Bot'
+  global.namebot = 'PUCCA BOT'
   global.rcanal = { contextInfo: {} }
   global.conns = [{ user: { jid: '222222@s.whatsapp.net' }, ws: { socket: { readyState: 1 } } }]
   global.db = { data: { notes: { group: [] } } }
@@ -55,7 +55,7 @@ test('notas y mensajes a sub-bots usan el nombre configurado', async () => {
 
   assert.equal(sent.length, 8)
   for (const message of sent) {
-    assert.match(message.text, /Pucca Bot/)
+    assert.match(message.text, /PUCCA BOT/)
     assert.doesNotMatch(message.text, /PAIN COMMUNITY/i)
   }
 })
@@ -122,10 +122,10 @@ test('la IA responde al nombre configurado y lo incluye en las instrucciones', a
   assert.equal(urls[0].searchParams.get('text'), 'hola , ¿cómo estás')
   await ai.all({ chat: 'b', text: 'hola Solll Bot' }, { conn })
   assert.equal(sent.length, 1)
-  global.namebot = 'Pucca Bot'
+  global.namebot = 'PUCCA BOT'
   await ai.all({ chat: 'pucca', text: 'pucca bot hola' }, { conn })
   assert.equal(sent.length, 2)
-  assert.match(urls.at(-1).searchParams.get('prompt'), /Pucca Bot/)
+  assert.match(urls.at(-1).searchParams.get('prompt'), /PUCCA BOT/)
   global.namebot = 'Mini Bot'
   await ai.all({ chat: 'c', text: 'mini hola' }, { conn })
   assert.equal(sent.length, 3)
