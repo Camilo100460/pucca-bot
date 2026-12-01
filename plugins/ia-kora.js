@@ -1,6 +1,7 @@
 import axios from 'axios'
 
 const KORA_API_URL = 'https://api-kora.netlify.app/.netlify/functions/chat'
+const KORA_API_KEY = 'kora_ojrQBrFs0TdAzyC1w5gu4CCj7uUiZ8N4XHS7PHpa'
 
 let handler = async (m, { conn, text, usedPrefix, command }) => {
   if (!text?.trim()) {
@@ -10,20 +11,12 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     }, { quoted: m })
   }
 
-  const apiKey = process.env.KORA_API_KEY?.trim()
-  if (!apiKey) {
-    return conn.sendMessage(m.chat, {
-      text: '*[❗] Falta configurar KORA_API_KEY en el entorno del bot.*',
-      contextInfo: { ...rcanal.contextInfo }
-    }, { quoted: m })
-  }
-
   try {
     const { data, status } = await axios.post(KORA_API_URL, {
       message: text.trim()
     }, {
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${KORA_API_KEY}`,
         'Content-Type': 'application/json'
       },
       timeout: 60000
