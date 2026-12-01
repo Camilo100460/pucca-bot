@@ -486,6 +486,7 @@ for (let plugin of processedPlugins) {
     const allowedPrivateCommands = [
       'qr', 'code', 'setbotname', 'setbotimg', 'setautoread',
       'explorar', 'explorarpokemon',
+      'categorias',
       'pokemon', 'pokemones', 'equipo',
       'alimentar', 'liberar', 'liberarpokemon',
       'evolucionar', 'evolucionarpokemon',
