@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { searchYouTubeFirst } from '../lib/youtube-search.js'
 
+// 🔑 API de NaufraBot (usa la variable de entorno si existe)
+const NAUFRA_KEY = process.env.NAUFRA_API_KEY || 'KachowBot95'
 const API_URL = 'https://api.naufrabot.com/ytmp4'
 const MAX_BYTES = 60 * 1024 * 1024
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
@@ -74,8 +76,6 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 
   await react(conn, m, '⏳')
   try {
-    const apiKey = process.env.NAUFRA_API_KEY?.trim()
-    if (!apiKey) throw new Error('Falta configurar NAUFRA_API_KEY en el entorno del bot.')
     let videoUrl = getYouTubeUrl(query)
     let title
 
@@ -89,7 +89,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       title = video.title
     }
 
-    let { buf, type } = await getFile(API_URL, { apikey: apiKey, url: videoUrl })
+    let { buf, type } = await getFile(API_URL, { apikey: NAUFRA_KEY, url: videoUrl })
     if (type.includes('json') || type.includes('text/plain') || buf[0] === 0x7b) {
       let data
       try {
