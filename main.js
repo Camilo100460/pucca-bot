@@ -9,6 +9,7 @@ process.on('unhandledRejection', (reason) => {
   console.error('unhandledRejection', reason)
 })
 
+import './lib/load-env.js'
 import { PROJECT_TMP, cleanupTmpFiles, startTmpCleanupInterval } from './lib/tmp-cleanup.js'
 import './config.js'
 import './lib/bot-uptime.js'
@@ -17,14 +18,14 @@ import path, { join } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { platform } from 'process'
 import * as ws from 'ws'
-import { readdirSync, statSync, unlinkSync, existsSync, readFileSync, watch, mkdirSync } from 'fs'
+import { readdirSync, statSync, existsSync, readFileSync, watch, mkdirSync } from 'fs'
 import yargs from 'yargs'
 import chalk from 'chalk'
 import syntaxerror from 'syntax-error'
 import { format } from 'util'
 import pino from 'pino'
-import { Boom } from '@hapi/boom'
 import { makeWASocket, protoType, serialize } from './lib/simple.js'
+import { fetchWaVersion } from './lib/wa-version.js'
 import { initViewOnceAntiListener } from './lib/viewOnce.js'
 import { Low, JSONFile } from 'lowdb'
 import lodash from 'lodash' 
@@ -36,7 +37,6 @@ const { proto } = (await import('@whiskeysockets/baileys')).default
 const {
   DisconnectReason,
   useMultiFileAuthState,
-  fetchLatestBaileysVersion,
   Browsers,
   makeCacheableSignalKeyStore,
   jidNormalizedUser,
@@ -140,7 +140,13 @@ global.loadDatabase = async function loadDatabase() {
 global.authFile = `sessions`
 const { state, saveCreds } = await useMultiFileAuthState(global.authFile)
 
-const { version } = await fetchLatestBaileysVersion()
+let version
+try {
+  version = await fetchWaVersion()
+} catch (error) {
+  console.error('[WhatsApp] No se pudo iniciar:', error)
+  process.exit(78)
+}
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
 const question = (texto) => new Promise((resolver) => rl.question(texto, resolver))
@@ -179,6 +185,11 @@ const connectionOptions = {
 global.conn = makeWASocket(connectionOptions)
 /** Alias vivo del socket principal (se actualiza en reloadHandler). */
 let conn = global.conn
+let qrLogin = false
+let retries405 = 0
+const printLoginQr = ({ qr }) => {
+  if (qr) qrcode.generate(qr, { small: true })
+}
 
 global.mainBotJid = null
 
@@ -224,10 +235,9 @@ async function handleLogin() {
       console.log(chalk.red('Tu versión de Baileys no soporta emparejamiento por código.'))
     }
   } else {
+    qrLogin = true
     console.log(chalk.yellow('Generando código QR, escanéalo con tu WhatsApp...'))
-    conn.ev.on('connection.update', ({ qr }) => {
-      if (qr) qrcode.generate(qr, { small: true })
-    })
+    conn.ev.on('connection.update', printLoginQr)
   }
 }
 
@@ -257,12 +267,13 @@ async function connectionUpdate(update) {
   const code =
     lastDisconnect?.error?.output?.statusCode ||
     lastDisconnect?.error?.output?.payload?.statusCode
-  if (code && code !== DisconnectReason.loggedOut && sock?.ws.socket == null) {
+  if (code && code !== 405 && code !== DisconnectReason.loggedOut && sock?.ws.socket == null) {
     await global.reloadHandler(true).catch(console.error)
     global.timestamp.connect = new Date()
   }
   if (global.db.data == null) await loadDatabase()
   if (connection === 'open') {
+    retries405 = 0
     console.log(chalk.yellow('Conectado correctamente.'))
     global.mainBotJid = sock.user?.jid?.split('@')[0] || sock.user?.id?.split('@')[0]
     try {
@@ -278,17 +289,18 @@ async function connectionUpdate(update) {
       console.error('[canal] Error al resolver config:', err?.message || err)
     }
   }
-  const reason = new Boom(lastDisconnect?.error)?.output?.statusCode
-  if (reason === 405) {
-    if (existsSync('./sessions/creds.json')) unlinkSync('./sessions/creds.json')
-    console.log(
-      chalk.bold.redBright(
-        `Conexión reemplazada, por favor espera un momento. Reiniciando...\nSi aparecen errores, vuelve a iniciar con: npm start`
-      )
-    )
-    process.send('reset')
-  }
+  const reason = code
   if (connection === 'close') {
+    if (reason === 405) {
+      if (retries405 >= 3) {
+        console.error('[WhatsApp] Error 405: se agotaron los 3 reintentos; se conservaron las credenciales.')
+        return
+      }
+      retries405++
+      console.error(`[WhatsApp] Error 405; reconectando (${retries405}/3) sin borrar las credenciales.`)
+      await global.reloadHandler(true).catch(console.error)
+      return
+    }
     switch (reason) {
       case DisconnectReason.badSession:
         sock.logger.error(`Sesión incorrecta, elimina la carpeta ${global.authFile} y escanea nuevamente.`)
@@ -346,6 +358,7 @@ global.reloadHandler = async function (restartConn) {
     
     global.conn = makeWASocket(connectionOptions)
     conn = global.conn
+    if (qrLogin && !state.creds.registered) conn.ev.on('connection.update', printLoginQr)
     
    
     if (preservedStartTime) {
@@ -513,7 +526,7 @@ global.reconnectSubBots = async function() {
         })
         console.log(chalk.green(`Sub-bot ${folder} reconectado exitosamente`))
       } else {
-        console.log(chalk.red(`No se pudo importar MAY-BOT para ${folder}`))
+        console.log(chalk.red(`No se pudo importar ${global.namebot} para ${folder}`))
       }
 
      

@@ -1,4 +1,5 @@
 ﻿import { findGroupParticipant } from '../lib/group-participant.js'
+import { handleAntiDemote } from '../lib/anti-demote.js'
 
 let handler = async (m, { conn, args, participants, isAdmin, isOwner, isPrems, usedPrefix, command }) => {
 
@@ -62,7 +63,15 @@ let handler = async (m, { conn, args, participants, isAdmin, isOwner, isPrems, u
     }, { quoted: m })
   }
   
-  await conn.groupParticipantsUpdate(m.chat, [who], 'demote')
+  const result = await conn.groupParticipantsUpdate(m.chat, [who], 'demote')
+  if (String(result?.[0]?.status) !== '200') {
+    return m.reply(`❌ WhatsApp rechazó la acción (código ${result?.[0]?.status ?? 'desconocido'}).`)
+  }
+  await handleAntiDemote(conn, {
+    id: m.chat, action: 'demote', author: m.sender,
+    authorPn: m.senderPn || m.participantPn || m.key?.participantAlt,
+    participants: [who]
+  }, groupMetadata)
   
   return conn.sendMessage(m.chat, {
     text: `🌴 𝗔𝗱𝗺𝗶𝗻 𝗿𝗲𝗺𝗼𝘃𝗶𝗱𝗼\n\n> *Usuario:* @${who.split('@')[0]}\n> *Por:* @${m.sender.split('@')[0]}\n> *Grupo:* ${groupMetadata.subject}`,

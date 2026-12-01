@@ -1,6 +1,6 @@
 import fetch from 'node-fetch'
-import yts from 'yt-search'
 import { downloadVideoWithAhm7 } from '../lib/ahm7-download.js'
+import { searchYouTubeFirst } from '../lib/youtube-search.js'
 
 const YT_URL_RE = /youtu\.be|youtube\.com/i
 const RESULTS_LIMIT = 5
@@ -30,43 +30,6 @@ function cleanFileName(title = 'video') {
     .replace(/[<>:"/\\|?*]/g, '')
     .replace(/\s+/g, '_')
     .slice(0, 80) || 'video'
-}
-
-async function searchFirst(query) {
-  try {
-    const result = await yts.search({ query, hl: 'es', gl: 'ES' })
-    const video = result?.videos?.[0]
-    if (video?.url) {
-      return {
-        title: video.title,
-        url: video.url,
-        videoId: video.videoId,
-        duration: video.timestamp,
-        views: video.views,
-        image: video.thumbnail,
-        author: { name: video.author?.name || video.author || 'Desconocido' }
-      }
-    }
-  } catch (error) {
-    console.warn('[video] yt-search falló; se probará Delirius:', error?.message || error)
-  }
-
-  const searchUrl = `https://api.delirius.online/search/ytsearch?q=${encodeURIComponent(query)}`
-  const response = await fetch(searchUrl, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(12000)
-  })
-  const body = await response.text()
-  let data
-  try {
-    data = JSON.parse(body.replace(/^\uFEFF/, ''))
-  } catch {
-    throw new Error(`La búsqueda de respaldo devolvió HTML o JSON inválido (HTTP ${response.status}).`)
-  }
-  if (!response.ok || !data?.status || !Array.isArray(data.data) || !data.data.length) {
-    throw new Error(data?.msg || `No se encontraron resultados (HTTP ${response.status}).`)
-  }
-  return data.data[0]
 }
 
 async function downloadVideo(videoUrl, format) {
@@ -119,7 +82,8 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
       videoUrl = cache.results[idx].url
       preview = cache.results[idx]
     } else {
-      const first = await searchFirst(input)
+      const first = await searchYouTubeFirst(input)
+      if (!first) throw new Error('No se encontraron resultados para tu búsqueda.')
       videoUrl = first.url || `https://youtu.be/${first.videoId}`
       preview = first
     }

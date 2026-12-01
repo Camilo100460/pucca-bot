@@ -8,5 +8,5 @@ storage/recuperar-img/
 package-lock.json
 tmp/
 
-node_modulesnode_modules/
+node_modules/
 .env

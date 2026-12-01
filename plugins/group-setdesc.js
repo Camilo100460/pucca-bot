@@ -1,3 +1,5 @@
+import { getBotName } from '../lib/bot-name.js'
+
 let handler = async (m, { conn, args, usedPrefix, command, isAdmin, isBotAdmin }) => {
   if (!m.isGroup) return conn.sendMessage(m.chat, {
     text: '[❗] Este comando solo puede ser usado en grupos.',
@@ -9,7 +11,7 @@ let handler = async (m, { conn, args, usedPrefix, command, isAdmin, isBotAdmin }
 
   if (!newDesc) {
     return conn.sendMessage(m.chat, {
-      text: `[❗] Debes indicar la nueva descripción del grupo.\n\n> *Ejemplo:*\n- ${usedPrefix + command} Bienvenidos al grupo de MAY-BOT, esta prohibido los links.`,
+      text: `[❗] Debes indicar la nueva descripción del grupo.\n\n> *Ejemplo:*\n- ${usedPrefix + command} Bienvenidos al grupo de ${getBotName(conn)}, esta prohibido los links.`,
       contextInfo: { ...rcanal.contextInfo }
     }, { quoted: m })
   }

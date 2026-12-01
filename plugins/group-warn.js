@@ -1,12 +1,14 @@
 ﻿import { findGroupParticipant } from '../lib/group-participant.js'
+import { handleAntiDemote } from '../lib/anti-demote.js'
 
 let handler = async (m, { conn, args, participants, isAdmin, isBotAdmin, isOwner, isPrems, usedPrefix, command }) => {
   
-  const adminCheckMetadata = (m.isGroup ? ((conn.chats[m.chat] || {}).metadata || await conn.groupMetadata(m.chat).catch(_ => null)) : {}) || {}  
+  const protectionEnabled = Boolean(global.db?.data?.antiDemote?.[m.chat]?.enabled)
+  const adminCheckMetadata = (m.isGroup ? (protectionEnabled ? await conn.groupMetadata(m.chat) : ((conn.chats[m.chat] || {}).metadata || await conn.groupMetadata(m.chat).catch(_ => null))) : {}) || {}
   const groupParticipants = (m.isGroup ? adminCheckMetadata.participants : []) || []  
   const user = (m.isGroup ? findGroupParticipant(groupParticipants, m, conn) : {}) || {}  
   const isRAdmin = user?.admin == 'superadmin' || false  
-  const isAdminManual = Boolean(isAdmin) || isRAdmin || user?.admin == 'admin' || false  
+  const isAdminManual = (!protectionEnabled && Boolean(isAdmin)) || isRAdmin || user?.admin == 'admin' || false
   
   
   const isOwnerManual = global.owner.some(([number]) => number.replace(/[^0-9]/g, '') + '@s.whatsapp.net' === m.sender) || 
@@ -93,7 +95,10 @@ let handler = async (m, { conn, args, participants, isAdmin, isBotAdmin, isOwner
 
   if (userWarnings.count >= 3) {
     try {
-      await conn.groupParticipantsUpdate(m.chat, [who], 'remove')
+      const result = await conn.groupParticipantsUpdate(m.chat, [who], 'remove')
+      if (String(result?.[0]?.status) !== '200') {
+        throw new Error(`WhatsApp rechazó la expulsión (código ${result?.[0]?.status ?? 'desconocido'}).`)
+      }
       
       if (!global.db.data.users[who]) {
         global.db.data.users[who] = {}
@@ -101,6 +106,17 @@ let handler = async (m, { conn, args, participants, isAdmin, isBotAdmin, isOwner
       global.db.data.users[who].banned = true
       
       delete global.db.data.warnings[m.chat][who]
+
+      try {
+        await handleAntiDemote(conn, {
+          id: m.chat, action: 'remove', author: m.sender,
+          authorPn: m.senderPn || m.participantPn || m.key?.participantAlt,
+          participants: [who]
+        }, groupMetadata)
+      } catch (error) {
+        console.error('[warn] No se pudo verificar la protección:', error)
+        await conn.sendMessage(m.chat, { text: '⚠️ No pude verificar la protección tras la expulsión.' })
+      }
       
       return conn.sendMessage(m.chat, {
         text: `🌴 𝗨𝘀𝘂𝗮𝗿𝗶𝗼 𝗘𝘅𝗽𝘂𝗹𝘀𝗮𝗱𝗼\n> *Usuario:* @${who.split('@')[0]}\n> *Por:* @${m.sender.split('@')[0]}\n> *Motivo:* ${reason}\n> *Advertencias:* 3/3`,

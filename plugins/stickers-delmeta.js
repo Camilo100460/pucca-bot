@@ -1,4 +1,5 @@
 import { addExif } from '../lib/sticker.js'
+import { getBotName } from '../lib/bot-name.js'
 
 /**
  * Cambia packname/autor de un sticker (estático o animado) sin re-encodear.
@@ -23,7 +24,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
         m.chat,
         `*[❗] Responde a un *sticker* (normal o animado) con el comando.*\n\n` +
           `Ejemplos:\n` +
-          `> ${usedPrefix + command} MAY-BOT|Sunkovv\n` +
+          `> ${usedPrefix + command} ${getBotName(conn)}|Sunkovv\n` +
           `> ${usedPrefix + command} Mi Pack\n` +
           `> ${usedPrefix + command} Mi Pack|`,
         m,
@@ -57,7 +58,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
       return conn.reply(
         m.chat,
         `*[❗] Debes indicar al menos el *nombre* del pack.*\n\n` +
-          `Ejemplo: ${usedPrefix + command} MAY-BOT|Sunkovv`,
+          `Ejemplo: ${usedPrefix + command} ${getBotName(conn)}|Sunkovv`,
         m,
         global.rcanal
       )

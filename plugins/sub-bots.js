@@ -4,22 +4,14 @@ import { fileURLToPath } from 'url'
 import fs from 'fs'
 import { isMainBotConn, cleanBotNum } from './modo-sub.js'
 import { formatBotUptime } from '../lib/bot-uptime.js'
+import { getBotName } from '../lib/bot-name.js'
+import { MENU_IMAGE } from '../lib/menu-image.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const ROOT_DIR = path.join(__dirname, '..')
-const IMG_DIR = join(ROOT_DIR, 'storage', 'img')
-const DEFAULT_IMG = 'https://files.catbox.moe/iomah1.jpg'
-
 function resolveBotImage(configPath) {
-  const candidates = ['menu.jpg', 'menu2.jpg', 'menu3.jpg']
-  const local = candidates
-    .map(name => join(IMG_DIR, name))
-    .find(full => {
-      try { return fs.existsSync(full) } catch { return false }
-    })
-
-  if (local) return local
+  if (fs.existsSync(MENU_IMAGE)) return MENU_IMAGE
 
   if (configPath && fs.existsSync(configPath)) {
     try {
@@ -33,7 +25,7 @@ function resolveBotImage(configPath) {
     } catch {}
   }
 
-  return DEFAULT_IMG
+  throw new Error('No se encontró la imagen del menú.')
 }
 
 let handler = async (m, { conn }) => {
@@ -72,13 +64,7 @@ let handler = async (m, { conn }) => {
       }
     }
 
-    let nombreBot = global.namebot || 'MAY-BOT'
-    if (fs.existsSync(configPath)) {
-      try {
-        const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
-        if (config.name) nombreBot = config.name
-      } catch {}
-    }
+    const nombreBot = getBotName(conn)
 
     const totalSubBots = uniqueUsers.size
     const totalBots = totalSubBots + 1

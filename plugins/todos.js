@@ -1,3 +1,5 @@
+import { getBotName } from '../lib/bot-name.js'
+
 const handler = async (m, { isOwner, isAdmin, conn, text, participants, args }) => {
   if (!(isAdmin || isOwner)) {
     if (global.dfail) return global.dfail('admin', m, conn)
@@ -16,7 +18,7 @@ const handler = async (m, { isOwner, isAdmin, conn, text, participants, args }) 
     teks += `┣⦁ @${mem.id.split('@')[0]}\n`
   }
 
-  teks += `\n*┗⦁ May - Bot*`
+  teks += `\n*┗⦁ ${getBotName(conn)}*`
 
   return await conn.sendMessage(m.chat, {
     text: teks,

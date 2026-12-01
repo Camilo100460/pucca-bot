@@ -1,3 +1,5 @@
+import { getBotName } from '../lib/bot-name.js'
+
 let handler = async (m, { conn, usedPrefix, command, args, text, isOwner }) => {
   if (!isOwner) {
     return m.reply('*[❗] Solo los dueños pueden usar este comando.*')
@@ -38,7 +40,7 @@ let handler = async (m, { conn, usedPrefix, command, args, text, isOwner }) => {
 
 
 
-> PAIN COMMUNITY`
+> ${getBotName(conn)}`
 
     
     let sentCount = 0
@@ -75,7 +77,7 @@ let handler = async (m, { conn, usedPrefix, command, args, text, isOwner }) => {
 
 
 
-> PAIN COMMUNITY`
+> ${getBotName(conn)}`
 
     await conn.sendMessage(m.chat, {
       text: confirmationMessage,

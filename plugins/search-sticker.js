@@ -4,6 +4,7 @@ import fetch from 'node-fetch'
 import fluent from 'fluent-ffmpeg'
 import { fileTypeFromBuffer as fromBuffer } from 'file-type'
 import { addExif } from '../lib/sticker.js'
+import { getBotName } from '../lib/bot-name.js'
 
 async function cleanupTempFiles(...filePaths) {
   for (const filePath of filePaths) {
@@ -91,7 +92,7 @@ const handler = async (m, { conn, text, args }) => {
 
         const webp = await toWebp(buffer)
         const packname = `${query}`
-        const author = `${username}` + '\n' + (global.namebot || 'MAY-BOT')
+        const author = `${username}` + '\n' + getBotName(conn)
         const finalSticker = await addExif(webp, packname, author)
 
         await conn.sendFile(m.chat, finalSticker, 'sticker.webp', item.title || '', m, null, rcanal)

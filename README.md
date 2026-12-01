@@ -1,4 +1,4 @@
-# KACHOW BOT
+# Pucca Bot
 
 **By Sunkovv**
 
@@ -133,6 +133,8 @@ npm install --no-bin-links
 
 El método principal de vinculación es por **código de 8 dígitos** (pairing code). No hace falta escanear QR.
 
+El bot obtiene la versión actual de WhatsApp Web y, si falla, usa la versión publicada por Baileys. Si ninguna está disponible, detiene el arranque. Ante un error 405 intenta reconectar hasta tres veces sin borrar las credenciales; si persiste, revisa la versión y la conexión antes de volver a iniciar.
+
 ### Arranque
 
 ```bash
@@ -213,8 +215,7 @@ Edita `config.js` (mejor con el bot detenido al cambiar owners):
 | Variable | Descripción |
 |----------|-------------|
 | `global.owner` | Owners: `['codigoPaisNumero', 'Nombre', true]` |
-| `global.namebot` | Nombre del bot |
-| `global.packname` | Nombre en stickers |
+| `global.namebot` | Nombre central del bot; también se usa para `global.packname` |
 | `global.author` | Autor |
 | `global.moneda` | Moneda del RPG |
 | `global.APIs` | APIs externas |
@@ -226,6 +227,24 @@ global.owner = [
 ```
 
 Sin `+`, espacios ni guiones en el número.
+
+Para cambiar el nombre del bot, edita únicamente `global.namebot` en
+`config.js`. Los sub-bots que tengan un nombre propio con `.setbotname` lo
+conservan; también se conservan los nombres que ya estén guardados en su
+configuración. Los nombres incrustados en imágenes existentes no cambian.
+
+Para `.play` y `.kora`, crea un archivo local `.env` en la carpeta del bot:
+
+```text
+NAUFRA_API_KEY=tu-clave
+KORA_API_KEY=tu-clave-de-kora
+```
+
+El bot carga `.env` al iniciar con Node.js 20.12 o superior. También puedes
+configurar estas variables directamente en el entorno; tienen prioridad sobre
+el archivo. No publiques `.env` ni guardes las claves en el repositorio.
+`.play` busca en YouTube y usa Delirius como respaldo si la búsqueda principal
+falla o no devuelve resultados; la descarga sigue dependiendo de NaufraBot.
 
 ---
 
@@ -244,11 +263,25 @@ Prefijo por defecto: `.`
 
 Más comandos en `.menu` / `.menu2` dentro del chat.
 
+En grupos, `.menubienvenidas` muestra los comandos de bienvenida, despedida y
+audio. Las funciones se activan por separado con `.enable` y `.disable`;
+`.setwelcome` y `.setbye` aceptan texto y medios citados, y `.setaudwel` y
+`.setaudbye` guardan audios citados. Los GIF originales requieren FFmpeg.
+
+Con `.antidemote on`, el bot intenta quitar el cargo a quien degrade a otro
+administrador o expulse a cinco personas distintas en dos minutos, excepto a
+quien activó la protección. La activación y desactivación se confirman con una
+reacción; `.antidemote off` solo lo puede usar quien la activó o el dueño.
+El bot debe ser administrador y solo puede actuar después de recibir los
+eventos: no restaura a las personas afectadas ni puede degradar al creador del
+grupo. Si no puede identificar al responsable de forma segura, no sanciona a
+nadie. El contador de expulsiones se reinicia al reiniciar el bot.
+
 ---
 
 ## IA local
 
-Los comandos `.ia`, `.gpt` y `.chatgpt`, las consultas generales de `.bot` y las menciones a “KACHOW BOT” usan Ollama en `http://127.0.0.1:11434` y el modelo `qwen2.5:3b` por defecto. Instala Ollama, descarga el modelo una sola vez y deja Ollama activo mientras corre el bot:
+Los comandos `.ia`, `.gpt` y `.chatgpt`, las consultas generales de `.bot` y las menciones al nombre del bot usan Ollama en `http://127.0.0.1:11434` y el modelo `qwen2.5:3b` por defecto. Instala Ollama, descarga el modelo una sola vez y deja Ollama activo mientras corre el bot:
 
 ```bash
 ollama pull qwen2.5:3b
@@ -334,11 +367,11 @@ Uso personal o educativo. Respeta las [políticas de WhatsApp](https://www.whats
 
 | | |
 |---|---|
-| **Proyecto** | KACHOW BOT |
+| **Proyecto** | Pucca Bot |
 | **By** | Sunkovv |
 | **Núcleo** | [Baileys](https://github.com/WhiskeySockets/Baileys) (WhiskeySockets) |
 | **Repositorio** | https://github.com/nexusday/pain-bot.git |
 
 ---
 
-*KACHOW BOT — By Sunkovv*
+*Pucca Bot — By Sunkovv*

@@ -1,79 +1,31 @@
-const getEnabled = (config, key) => {
-  if (typeof config?.[key] === 'boolean') return config[key]
-  return config === true || config?.enabled === true
-}
+import { getBotName } from '../lib/bot-name.js'
 
-const getMessageType = value => typeof value === 'string' && value.trim()
-  ? 'Personalizado'
-  : 'Predeterminado'
-
-let handler = async (m, { conn, usedPrefix }) => {
+const handler = async (m, { conn, usedPrefix, isAdmin, isOwner }) => {
   if (!m.isGroup) return m.reply('Este menú solo funciona dentro de un grupo.')
-
+  if (!isAdmin && !isOwner) return m.reply('Solo un administrador puede ver este menú.')
   const config = global.db?.data?.bienvenidas?.[m.chat]
-  const welcomeEnabled = getEnabled(config, 'welcomeEnabled')
-  const goodbyeEnabled = getEnabled(config, 'goodbyeEnabled')
-  const welcomeMessageType = getMessageType(config?.welcomeMsg)
-  const goodbyeMessageType = getMessageType(config?.goodbyeMsg)
-  const welcomeImageType = config?.welcomeImgUrl || config?.welcomeImg ? 'Del grupo' : 'Perfil/respaldo'
-  const goodbyeImageType = config?.goodbyeImgUrl || config?.goodbyeImg ? 'Del grupo' : 'Perfil/respaldo'
-
+  const enabled = key => typeof config?.[key] === 'boolean'
+    ? config[key]
+    : (key === 'welcomeEnabled' || key === 'goodbyeEnabled') && (config === true || config?.enabled === true)
   const text = [
-    '╭━━〔 ✨ *MENÚ DEL GRUPO* 〕━━╮',
-    '┃ *Bienvenidas y despedidas*',
+    `╭━━〔 ❤️ *${getBotName(conn)}* 🖤 〕━━╮`,
+    '┃ 👋 *BIENVENIDAS Y DESPEDIDAS*',
+    `┃ Bienvenida: ${enabled('welcomeEnabled') ? 'activa' : 'inactiva'}`,
+    `┃ Despedida: ${enabled('goodbyeEnabled') ? 'activa' : 'inactiva'}`,
+    `┃ Audio de bienvenida: ${enabled('welcomeAudioEnabled') ? 'activo' : 'inactivo'}`,
+    `┃ Audio de despedida: ${enabled('goodbyeAudioEnabled') ? 'activo' : 'inactivo'}`,
     '┣━━━━━━━━━━',
-    '┃',
-    '┃ 📊 *ESTADO*',
-    `┃ 👋 Bienvenida: ${welcomeEnabled ? 'Activa ✅' : 'Inactiva ❌'}`,
-    `┃ 📝 Mensaje: ${welcomeMessageType}`,
-    `┃ 🖼️ Imagen: ${welcomeImageType}`,
-    `┃ 🚪 Despedida: ${goodbyeEnabled ? 'Activa ✅' : 'Inactiva ❌'}`,
-    `┃ 📝 Mensaje: ${goodbyeMessageType}`,
-    `┃ 🖼️ Imagen: ${goodbyeImageType}`,
-    '┣━━━━━━━━━━',
-    '┃',
-    '┃ 🎉 *BIENVENIDA*',
-    `┃ ✅ ${usedPrefix}bienvenida on`,
-    '┃    Activar',
-    `┃ ⛔ ${usedPrefix}bienvenida off`,
-    '┃    Desactivar',
-    `┃ ✍️ ${usedPrefix}bienvenida msg`,
-    '┃    <texto>: guardar y activar',
-    `┃ ♻️ ${usedPrefix}bienvenida reset`,
-    '┃    Restaurar mensaje inicial',
-    `┃ 📸 ${usedPrefix}imagenbienvenida`,
-    '┃    Responde a una foto',
-    `┃ 🗑️ ${usedPrefix}imagenbienvenida borrar`,
-    '┣━━━━━━━━━━',
-    '┃',
-    '┃ 👋 *DESPEDIDA*',
-    `┃ ✅ ${usedPrefix}despedida on`,
-    '┃    Activar',
-    `┃ ⛔ ${usedPrefix}despedida off`,
-    '┃    Desactivar',
-    `┃ ✍️ ${usedPrefix}despedida msg`,
-    '┃    <texto>: guardar y activar',
-    `┃ ♻️ ${usedPrefix}despedida reset`,
-    '┃    Restaurar mensaje inicial',
-    `┃ 📸 ${usedPrefix}imagendespedida`,
-    '┃    Responde a una foto',
-    `┃ 🗑️ ${usedPrefix}imagendespedida borrar`,
-    '┣━━━━━━━━━━',
-    '┃',
-    '┃ 🧩 *VARIABLES*',
-    '┃ 🙋 ${participant}: mención',
-    '┃ 👤 ${user}: nombre',
-    '┃ 👥 ${group}: grupo',
-    '┃ 📄 ${description}: descripción',
-    '┃ 🔢 ${memberCount}: miembros',
-    '┃ 📅 ${date}: fecha',
-    '┃ 🕒 ${time}: hora',
-    '┣━━━━━━━━━━',
-    '┃',
-    '┃ 🖼️ Grupo → perfil → respaldo',
+    `┃ ${usedPrefix}enable welcome / ${usedPrefix}disable welcome`,
+    `┃ ${usedPrefix}enable bye / ${usedPrefix}disable bye`,
+    `┃ ${usedPrefix}enable audwel / ${usedPrefix}disable audwel`,
+    `┃ ${usedPrefix}enable audbye / ${usedPrefix}disable audbye`,
+    `┃ ${usedPrefix}setwelcome <texto> / ${usedPrefix}setbye <texto>`,
+    '┃ También puedes responder a una imagen, GIF o video.',
+    `┃ ${usedPrefix}setaudwel / ${usedPrefix}setaudbye`,
+    '┃ Responde a un audio para guardarlo.',
+    '┃ Variables: @user, @group, @desc',
     '╰━━━━━━━━━━'
   ].join('\n')
-
   return conn.sendMessage(m.chat, { text }, { quoted: m })
 }
 

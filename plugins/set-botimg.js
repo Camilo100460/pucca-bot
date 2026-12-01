@@ -1,18 +1,9 @@
 import fs from 'fs'
 import path from 'path'
-import { join } from 'path'
+import { getBotName } from '../lib/bot-name.js'
 
 const handler = async (m, { conn, usedPrefix, command }) => {
-  const botActual = conn.user?.jid?.split('@')[0].replace(/\D/g, '')
-  const configGlobalPath = path.join('./Serbot', botActual, 'config.json')
-
-  let nombreBot = global.namebot || 'MAY-BOT'
-  if (fs.existsSync(configGlobalPath)) {
-    try {
-      const globalConfig = JSON.parse(fs.readFileSync(configGlobalPath))
-      if (globalConfig.name) nombreBot = globalConfig.name
-    } catch {}
-  }
+  const nombreBot = getBotName(conn)
 
   const senderNumber = m.sender?.split('@')[0].replace(/\D/g, '')
   const botPath = path.join('./Serbot', senderNumber)

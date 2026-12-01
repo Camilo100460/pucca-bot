@@ -4,29 +4,16 @@ import { fileURLToPath } from 'url'
 import ws from 'ws'
 import { isMainBotConn, cleanBotNum } from './modo-sub.js'
 import { formatBotUptime } from '../lib/bot-uptime.js'
+import { getBotName } from '../lib/bot-name.js'
+import { MENU_IMAGE } from '../lib/menu-image.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const ROOT_DIR = join(__dirname, '..')
-const IMG_DIR = join(ROOT_DIR, 'storage', 'img')
-const DEFAULT_IMG = 'https://files.catbox.moe/iomah1.jpg'
-const MENU_IMAGES = ['menumay1.jpg', 'menumay2.jpg', 'menumay3.jpg', 'menumay4.jpg']
+function resolveBotImage(configPath, allowCustom) {
+  let imgBot = MENU_IMAGE
 
-function resolveBotImage(configPath) {
-  const candidates = MENU_IMAGES.map(name => join(ROOT_DIR, name))
-  let imgBot = candidates
-    .find(full => {
-      try { return fs.existsSync(full) } catch { return false }
-    }) || DEFAULT_IMG
-
-  const availableMenuImages = candidates.filter(full => {
-    try { return fs.existsSync(full) } catch { return false }
-  })
-  if (availableMenuImages.length) {
-    imgBot = availableMenuImages[Math.floor(Math.random() * availableMenuImages.length)]
-  }
-
-  if (!fs.existsSync(configPath)) return imgBot
+  if (!allowCustom || !fs.existsSync(configPath)) return imgBot
 
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
@@ -45,15 +32,8 @@ let handler = async (m, { conn, usedPrefix }) => {
   const configPath = join(ROOT_DIR, 'Serbot', botActual, 'config.json')
   const isMain = isMainBotConn(conn)
 
-  let nombreBot = 'KACHOW BOT'
-  let imgBot = resolveBotImage(configPath)
-
-  if (!isMain && fs.existsSync(configPath)) {
-    try {
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
-      if (config.name) nombreBot = config.name
-    } catch {}
-  }
+  const nombreBot = getBotName(conn)
+  let imgBot = resolveBotImage(configPath, !isMain)
 
   const tipo = isMain ? 'Principal' : 'Sub-Bot'
   const totalf = Object.values(global.plugins).filter(v => v.help && v.tags).length
@@ -78,7 +58,7 @@ let handler = async (m, { conn, usedPrefix }) => {
   txt += `╰━━━━━━━━━━━━━━━╯\n\n`
 
   txt += `🛒 *ADQUIERE TU PROPIO BOT*\n`
-  txt += `🚀 Para obtener o comprar KACHOW BOT, escribe al +573146680977.`
+  txt += `🚀 Para obtener o comprar ${getBotName()}, escribe al +573146680977.`
   const supportGroup = String(global.supportGroup || '').trim()
   if (supportGroup) {
     txt += `\n\n🆘 *GRUPO DE SOPORTE*\n🔗 ${supportGroup}`

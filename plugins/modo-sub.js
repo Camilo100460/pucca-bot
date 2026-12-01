@@ -61,7 +61,7 @@ function getBotDisplayName(botConn, isMain) {
       if (config.name) return config.name
     }
   } catch {}
-  return 'Sub-Bot'
+  return global.namebot || 'Pucca Bot'
 }
 
 /**

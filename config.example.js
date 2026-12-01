@@ -7,7 +7,7 @@
 
 import { watchFile, unwatchFile } from 'fs' 
 import chalk from 'chalk'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 
 
 // CAMBIA POR EL NUMERO QUE VA SER OWNER DEL BOT
@@ -25,8 +25,8 @@ global.sessions = 'Sessions'
 global.bot = 'Serbot' 
 global.AFBots = true
 
-global.packname = '𝗣𝗔𝗜𝗡 𝗕𝗢𝗧'
-global.namebot = '𝗣𝗔𝗜𝗡 𝗕𝗢𝗧'
+global.namebot = 'Pucca Bot'
+global.packname = global.namebot
 global.author = 'Sunkovv'
 global.moneda = 'USD'
 
@@ -70,9 +70,15 @@ hunt: { url: "https://api.huntapi.com", key: null, webhookUrl: null }
 import { syncRcanalFromConfig } from './lib/newsletter-rcanal.js'
 syncRcanalFromConfig()
 
-let file = fileURLToPath(import.meta.url)
-watchFile(file, () => {
+const file = fileURLToPath(import.meta.url)
+const reloadConfig = async () => {
   unwatchFile(file)
   console.log(chalk.redBright("Update 'config.js'"))
-  import(`${file}?update=${Date.now()}`)
-})
+  try {
+    await import(`${pathToFileURL(file).href}?update=${Date.now()}`)
+  } catch (error) {
+    console.error("No se pudo recargar 'config.js':", error)
+    watchFile(file, reloadConfig)
+  }
+}
+watchFile(file, reloadConfig)

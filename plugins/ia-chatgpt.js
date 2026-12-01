@@ -1,4 +1,5 @@
 import { consultarIaDelirius } from '../lib/delirius-ia.js'
+import { getBotName } from '../lib/bot-name.js'
 
 const AUTO_REPLY_COOLDOWN_MS = 2_000
 const lastAutoReplyByChat = new Map()
@@ -24,16 +25,23 @@ function isCommand(text, conn) {
   })
 }
 
-function extractBotQuestion(text) {
+function namePattern(name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  const pattern = /^mini\s+bot$/i.test(name) ? 'mini(?:[\\s-]*bot)?' : escaped
+  return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, 'iu')
+}
+
+function extractBotQuestion(text, pattern) {
   return text
-    .replace(/\bmini(?:[\s-]*bot)?\b/i, '')
+    .replace(pattern, '')
     .replace(/^[\s,:;.!¿?¡-]+|[\s,:;.!¿?¡-]+$/g, '')
     .trim()
 }
 
-async function generateAnswer(text) {
+async function generateAnswer(text, botName) {
   const result = await consultarIaDelirius(text || 'Saluda brevemente.', {
-    systemPrompt: SYSTEM_PROMPT,
+    systemPrompt: SYSTEM_PROMPT.replace('Mini Bot', () => botName),
+    requireSystemPrompt: true,
     intentosPorProveedor: 2
   })
 
@@ -51,7 +59,7 @@ async function generateAnswer(text) {
 
 async function sendAnswer(m, conn, question) {
   try {
-    const response = await generateAnswer(question)
+    const response = await generateAnswer(question, getBotName(conn))
     return conn.sendMessage(m.chat, { text: response }, { quoted: m })
   } catch (error) {
     console.error('[mini-bot] No se pudo generar la respuesta:', error)
@@ -73,13 +81,14 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 handler.all = async (m, { conn }) => {
   const text = String(m.text || '').trim()
   if (!text || m.isBaileys || isCommand(text, conn)) return
-  if (!/\bmini(?:[\s-]*bot)?\b/i.test(text)) return
+  const pattern = namePattern(getBotName(conn))
+  if (!pattern.test(text)) return
 
   const now = Date.now()
   if (now - (lastAutoReplyByChat.get(m.chat) || 0) < AUTO_REPLY_COOLDOWN_MS) return
   lastAutoReplyByChat.set(m.chat, now)
 
-  return sendAnswer(m, conn, extractBotQuestion(text))
+  return sendAnswer(m, conn, extractBotQuestion(text, pattern))
 }
 
 handler.help = ['#deep <texto>']

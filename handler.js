@@ -540,7 +540,7 @@ for (let plugin of processedPlugins) {
 
 
   await handleModoDescargas(m, this, commandExecuted)
-  await handleAntiSystems(m, this, isAdmin, isOwner, isRAdmin, isBotAdmin, isPrems, commandExecuted)
+  await handleAntiSystems(m, this, isAdmin, isOwner, isRAdmin, isBotAdmin, isPrems)
 
   await handleGroupEvents(m, this, isAdmin, isBotAdmin, isOwner, participants)
 

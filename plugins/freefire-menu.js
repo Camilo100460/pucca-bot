@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
-
-const menuImages = ['./freefire.jpg']
+import { MENU_IMAGE } from '../lib/menu-image.js'
+import { getBotName } from '../lib/bot-name.js'
 
 let handler = async (m, { conn, usedPrefix }) => {
   const menu = `
+❤️🖤 *${getBotName(conn)}* 🖤❤️
 🔥 *𝐅𝐑𝐄𝐄 𝐅𝐈𝐑𝐄* 🔥
 
 ╭━〔 ⚔️ _*LISTAS/COLOR*_ 〕━╮
@@ -47,8 +48,7 @@ let handler = async (m, { conn, usedPrefix }) => {
 > 📌 *Formato de hora:* 24 horas, ejemplo *20:30*.
 > 🎨 *Color y hora:* separados por /, ejemplo *${usedPrefix}clk rojo/20:30*.`
 
-  const imagePath = menuImages[Math.floor(Math.random() * menuImages.length)]
-  const image = readFileSync(new URL(`../${imagePath}`, import.meta.url))
+  const image = readFileSync(MENU_IMAGE)
 
   await conn.sendMessage(m.chat, {
     image,

@@ -1,5 +1,5 @@
-console.log('⧉ Inicializando KACHOW BOT...')
-
+import './lib/load-env.js'
+import './config.js'
 import { join, dirname } from 'path'
 import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
@@ -12,7 +12,9 @@ import cfonts from 'cfonts'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(__dirname)
 
-cfonts.say('KACHOW\nBOT', {
+console.log(`⧉ Inicializando ${global.namebot}...`)
+
+cfonts.say(global.namebot, {
   font: 'chrome',
   align: 'center',
   colors: ['yellow', 'red', 'white'],
@@ -43,6 +45,10 @@ async function launch(scripts) {
 
     child.on('exit', (code) => {
       isWorking = false
+      if (code === 78) {
+        console.error('No se pudo obtener una versión actual de WhatsApp; inicio detenido.')
+        return
+      }
       launch(scripts)
 
       if (code === 0) return

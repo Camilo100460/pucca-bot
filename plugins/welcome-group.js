@@ -1,208 +1,155 @@
 import crypto from 'node:crypto'
-import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
 import { fileTypeFromBuffer } from 'file-type'
-import uploadFile from '../lib/uploadFile.js'
+import { getWelcomeConfig, updateWelcomeEnabled } from '../lib/welcome-config.js'
 
-const WELCOME_IMAGE_DIR = path.join(process.cwd(), 'storage', 'welcome-images')
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const MEDIA_DIR = path.join(process.cwd(), 'storage', 'welcome-media')
+const MAX_BYTES = 16 * 1024 * 1024
+const SETTINGS = {
+  welcome: 'welcomeEnabled',
+  bye: 'goodbyeEnabled',
+  audwel: 'welcomeAudioEnabled',
+  audbye: 'goodbyeAudioEnabled'
+}
 
-function getImageTarget(m) {
-  for (const target of [m, m.quoted].filter(Boolean)) {
+function getTarget(m, audio) {
+  for (const target of [m.quoted, m].filter(Boolean)) {
     const message = target.msg || target
-    const mime = String(message.mimetype || target.mediaType || '').toLowerCase()
-    if (mime.startsWith('image/') && typeof target.download === 'function') return target
+    const mime = String(message.mimetype || target.mimetype || '').toLowerCase()
+    if (typeof target.download === 'function' &&
+        (audio ? mime.startsWith('audio/') : /^(image|video)\//.test(mime))) return target
   }
   return null
 }
 
-function getStoredImagePath(chatId, type, extension) {
+function convertGif(buffer) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('ffmpeg', [
+      '-loglevel', 'error', '-i', 'pipe:0', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+      '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+      '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1'
+    ], { windowsHide: true })
+    const chunks = []
+    let length = 0
+    let stderr = ''
+    let tooLarge = false
+    child.stdout.on('data', chunk => {
+      length += chunk.length
+      if (length > MAX_BYTES) {
+        tooLarge = true
+        child.kill()
+      } else chunks.push(chunk)
+    })
+    child.stderr.on('data', chunk => { stderr += chunk.toString().slice(0, 1000) })
+    child.stdin.on('error', error => {
+      if (error.code !== 'EPIPE') console.error('[bienvenidas] Error enviando GIF a ffmpeg:', error)
+    })
+    child.once('error', reject)
+    child.once('close', code => {
+      if (tooLarge) return reject(new Error('El GIF convertido supera los 16 MB.'))
+      if (code !== 0) return reject(new Error(`No se pudo convertir el GIF: ${stderr.trim() || `ffmpeg terminó con código ${code}`}`))
+      resolve(Buffer.concat(chunks))
+    })
+    child.stdin.end(buffer)
+  })
+}
+
+async function saveMedia(chatId, type, target, audio) {
+  let buffer = await target.download()
+  if (!buffer?.length || buffer.length > MAX_BYTES) throw new Error('El archivo debe pesar como máximo 16 MB.')
+  let detected = await fileTypeFromBuffer(buffer)
+  if (!detected || (audio ? !detected.mime.startsWith('audio/') : !/^(image|video)\//.test(detected.mime))) {
+    throw new Error(`El archivo no es ${audio ? 'un audio' : 'una imagen, GIF o video'} válido.`)
+  }
+  const isGif = detected.mime === 'image/gif' || Boolean((target.msg || target).gifPlayback)
+  if (detected.mime === 'image/gif') {
+    buffer = await convertGif(buffer)
+    detected = { ext: 'mp4', mime: 'video/mp4' }
+  }
+  await fs.mkdir(MEDIA_DIR, { recursive: true })
   const key = crypto.createHash('sha256').update(`${chatId}:${type}`).digest('hex')
-  return path.join(WELCOME_IMAGE_DIR, `${key}.${extension}`)
-}
-
-const DEFAULT_WELCOME = `> 🐬 ¡Welcome to \${group}! 🐬
-◦ Usuario: \${participant} 🎀
-◦ Date: \${date}
-
-> 🌟 ¡Qué emoción! \${participant} 🫶 se ha sumado a nuestro grupo. ¡Bienvenida!`
-
-const DEFAULT_GOODBYE = `> 🐬 ¡Hasta pronto, \${group}! 🐬
-◦ Usuario: \${participant} 🎀
-◦ Date: \${date}
-
-> 💫 \${participant} ha salido de nuestro grupo. ¡Gracias por compartir este tiempo con nosotros!`
-
-function getConfig(chatId) {
-  global.db.data.bienvenidas ||= {}
-  const current = global.db.data.bienvenidas[chatId]
-
-  if (current === true) {
-    global.db.data.bienvenidas[chatId] = { formatVersion: 2, enabled: true, welcomeEnabled: true, goodbyeEnabled: true, welcomeMsg: '', goodbyeMsg: '' }
-  } else if (current === false || !current || typeof current !== 'object') {
-    global.db.data.bienvenidas[chatId] = { formatVersion: 2, enabled: false, welcomeEnabled: false, goodbyeEnabled: false, welcomeMsg: '', goodbyeMsg: '' }
+  const file = path.join(MEDIA_DIR, `${key}-${crypto.randomUUID()}.${detected.ext}`)
+  await fs.writeFile(file, buffer)
+  return {
+    path: file,
+    kind: audio ? 'audio' : detected.mime.startsWith('video/') ? 'video' : 'image',
+    mime: detected.mime === 'audio/x-m4a' ? 'audio/mp4' : detected.mime,
+    gifPlayback: isGif
   }
+}
 
-  const config = global.db.data.bienvenidas[chatId]
-  if (config.formatVersion !== 2) {
-    config.formatVersion = 2
-    config.welcomeMsg = ''
-    config.goodbyeMsg = ''
+async function removeStoredMedia(media) {
+  if (!media?.path || path.dirname(path.resolve(media.path)) !== path.resolve(MEDIA_DIR)) return
+  try {
+    await fs.unlink(media.path)
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('[bienvenidas] No se pudo borrar el archivo anterior:', error)
   }
-  if (typeof config.welcomeEnabled !== 'boolean') config.welcomeEnabled = config.enabled === true
-  if (typeof config.goodbyeEnabled !== 'boolean') config.goodbyeEnabled = config.enabled === true
-  if (typeof config.welcomeMsg !== 'string') config.welcomeMsg = ''
-  if (typeof config.goodbyeMsg !== 'string') config.goodbyeMsg = ''
-  if (typeof config.welcomeImg !== 'string') config.welcomeImg = ''
-  if (typeof config.goodbyeImg !== 'string') config.goodbyeImg = ''
-  if (typeof config.welcomeImgUrl !== 'string') config.welcomeImgUrl = ''
-  if (typeof config.goodbyeImgUrl !== 'string') config.goodbyeImgUrl = ''
-  return config
 }
 
-function replacePreview(message, m, groupMetadata) {
-  return message
-    .replace(/\${user}/g, 'Usuario')
-    .replace(/\${participant}/g, `@${m.sender.split('@')[0]}`)
-    .replace(/\${group}/g, groupMetadata?.subject || 'Grupo')
-    .replace(/\${description}/g, groupMetadata?.desc || 'Sin descripción')
-    .replace(/\${memberCount}/g, String(groupMetadata?.participants?.length || 0))
-    .replace(/\${date}/g, 'fecha actual')
-    .replace(/\${time}/g, 'hora actual')
-}
+const handler = async (m, { args, text, usedPrefix, command, isAdmin, isOwner }) => {
+  if (!m.isGroup) return m.reply('Este comando solo funciona en grupos.')
+  if (!isAdmin && !isOwner) return m.reply('Solo un administrador puede configurar las bienvenidas.')
+  const config = getWelcomeConfig(m.chat)
 
-let handler = async (m, { conn, args, isAdmin, isOwner, usedPrefix, command }) => {
-  if (!m.isGroup) return m.reply('《✧》Este comando solo funciona en grupos.')
-
-  const config = getConfig(m.chat)
-  const isWelcome = command === 'bienvenida' || command === 'bienvenidaimg' || command === 'imagenbienvenida'
-  const imageCommand = ['bienvenidaimg', 'despedidaimg', 'imagenbienvenida', 'imagendespedida'].includes(command)
-  const type = isWelcome ? 'welcome' : 'goodbye'
-  const label = isWelcome ? 'BIENVENIDA' : 'DESPEDIDA'
-  const rawText = String(m.text || '').trim().toLowerCase()
-  const bareCommand = rawText === `${usedPrefix}${command}`.toLowerCase() || rawText === String(command).toLowerCase()
-  const action = imageCommand ? 'imagen' : bareCommand ? 'menu' : String(args[0] || 'menu').toLowerCase()
-
-  if (['imagen', 'img', 'foto'].includes(action)) {
-    if (!isAdmin && !isOwner) return m.reply('Solo un administrador puede cambiar la imagen de bienvenida o despedida.')
-
-    const imageKey = `${type}Img`
-    const imageUrlKey = `${imageKey}Url`
-    const previousImage = config[imageKey]
-    const subAction = String(imageCommand ? args[0] : args[1] || '').toLowerCase()
-
-    if (['borrar', 'eliminar', 'reset'].includes(subAction)) {
-      if (!previousImage && !config[imageUrlKey]) return m.reply(`Este grupo no tiene una imagen personalizada de ${label.toLowerCase()}.`)
-      config[imageKey] = ''
-      config[imageUrlKey] = ''
-      await global.db.write()
-      await fs.unlink(previousImage).catch(() => {})
-      return m.reply(`✅ Imagen personalizada de ${label.toLowerCase()} eliminada. Se usará la foto de perfil y luego la imagen de respaldo.`)
-    }
-
-    const target = getImageTarget(m)
-    if (!target) {
-      const imageCommandName = imageCommand
-        ? (isWelcome ? 'imagenbienvenida' : 'imagendespedida')
-        : `${command} imagen`
-      return m.reply(`Responde a una imagen con ${usedPrefix}${imageCommandName} para usarla solo en este grupo. Para quitarla: ${usedPrefix}${imageCommandName} borrar.`)
-    }
-
+  if (command === 'enable' || command === 'disable') {
+    const key = SETTINGS[String(args[0] || '').toLowerCase()]
+    if (!key) return m.reply(`Uso: ${usedPrefix}${command} welcome | bye | audwel | audbye`)
+    const previous = config[key]
+    const previousEnabled = config.enabled
+    config[key] = command === 'enable'
+    updateWelcomeEnabled(config)
     try {
-      const image = await target.download()
-      if (!image?.length || image.length > MAX_IMAGE_BYTES) return m.reply('La imagen debe pesar menos de 8 MB.')
-
-      const detected = await fileTypeFromBuffer(image)
-      if (!detected?.mime?.startsWith('image/')) return m.reply('El archivo citado no es una imagen válida.')
-
-      await fs.mkdir(WELCOME_IMAGE_DIR, { recursive: true })
-      const imagePath = getStoredImagePath(m.chat, type, detected.ext)
-      await fs.writeFile(imagePath, image)
-      config[imageKey] = imagePath
-      config[imageUrlKey] = ''
       await global.db.write()
-      if (previousImage && previousImage !== imagePath) await fs.unlink(previousImage).catch(() => {})
-
-      const imageMessageKey = target.key || m.key
-      await conn.sendMessage(m.chat, { react: { text: '✅', key: imageMessageKey } }).catch(() => {})
-
-      let imageUrl = ''
-      try {
-        const uploadedUrl = await uploadFile(image)
-        const parsedUrl = new URL(uploadedUrl)
-        if (['http:', 'https:'].includes(parsedUrl.protocol)) imageUrl = parsedUrl.href
-      } catch (error) {
-        console.error(`[${command}] Imagen guardada localmente; no se pudo crear URL:`, error)
-      }
-
-      if (imageUrl) {
-        config[imageUrlKey] = imageUrl
-        try {
-          await global.db.write()
-        } catch (error) {
-          config[imageUrlKey] = ''
-          console.error(`[${command}] No se pudo guardar la URL; se conserva la copia local:`, error)
-        }
-      }
-
-      return m.reply(`Imagen de ${label.toLowerCase()} guardada para este grupo${imageUrl ? ' y subida a URL' : ' en el almacenamiento local'}.`)
     } catch (error) {
-      console.error(`[${command}] Error guardando imagen:`, error)
-      return m.reply('No pude guardar esa imagen. Inténtalo de nuevo respondiendo a una foto.')
+      config[key] = previous
+      config.enabled = previousEnabled
+      throw error
+    }
+    const audio = key === 'welcomeAudioEnabled' ? config.welcomeAudio : key === 'goodbyeAudioEnabled' ? config.goodbyeAudio : null
+    return m.reply(`✅ ${args[0]} ${config[key] ? 'activado' : 'desactivado'}.${config[key] && key.includes('Audio') && !audio ? ' Configura un audio antes de usarlo.' : ''}`)
+  }
+
+  const isWelcome = command === 'setwelcome' || command === 'setaudwel'
+  const isAudio = command === 'setaudwel' || command === 'setaudbye'
+  const type = isWelcome ? 'welcome' : 'goodbye'
+  const target = getTarget(m, isAudio)
+  const message = String(text || '').trim()
+  if (isAudio && !target) return m.reply(`Responde a un audio con ${usedPrefix}${command}.`)
+  if (!isAudio && !target && !message) return m.reply(`Uso: ${usedPrefix}${command} <texto> o responde a una imagen, GIF o video.`)
+
+  const mediaKey = `${type}${isAudio ? 'Audio' : 'Media'}`
+  const previous = config[mediaKey]
+  let media
+  if (target) {
+    try {
+      media = await saveMedia(m.chat, mediaKey, target, isAudio)
+    } catch (error) {
+      console.error(`[${command}] No se pudo guardar el archivo:`, error)
+      return m.reply(`❌ No se pudo guardar el archivo: ${error.message}`)
     }
   }
-
-  if (action === 'on' || action === 'activar') {
-    config[`${type}Enabled`] = true
-    config.enabled = config.welcomeEnabled || config.goodbyeEnabled
+  const previousMessage = config[`${type}Msg`]
+  if (media) config[mediaKey] = media
+  if (!isAudio && message) config[`${type}Msg`] = message
+  try {
     await global.db.write()
-    return m.reply(`✅ *${label} ACTIVADA*\n\nSe usará la imagen personalizada de este grupo; si no hay una, la foto de perfil y luego la imagen de respaldo.`)
+  } catch (error) {
+    config[mediaKey] = previous
+    config[`${type}Msg`] = previousMessage
+    await removeStoredMedia(media)
+    throw error
   }
-
-  if (action === 'off' || action === 'desactivar') {
-    config[`${type}Enabled`] = false
-    config.enabled = config.welcomeEnabled || config.goodbyeEnabled
-    await global.db.write()
-    return m.reply(`✅ *${label} DESACTIVADA*`)
-  }
-
-  if (action === 'msg' || action === 'mensaje') {
-    const message = m.text.replace(new RegExp(`^${usedPrefix}${command}\\s+(?:msg|mensaje)\\s+`, 'i'), '').trim()
-    if (!message) return m.reply(`Uso: ${usedPrefix}${command} msg <mensaje>\n\nVariables: \${participant}, \${user}, \${group}, \${description}`)
-
-    config[`${type}Msg`] = message
-    config[`${type}Enabled`] = true
-    config.enabled = config.welcomeEnabled || config.goodbyeEnabled
-    await global.db.write()
-    const metadata = await conn.groupMetadata(m.chat).catch(() => null)
-    return m.reply(`✅ *MENSAJE DE ${label} GUARDADO*\n\n${replacePreview(message, m, metadata)}`)
-  }
-
-  if (action === 'reset' || action === 'restablecer') {
-    config[`${type}Msg`] = ''
-    await global.db.write()
-    return m.reply(`✅ Mensaje de ${label.toLowerCase()} restablecido al mensaje predeterminado.`)
-  }
-
-  const enabled = config[`${type}Enabled`]
-  const savedMessage = config[`${type}Msg`] || (isWelcome ? DEFAULT_WELCOME : DEFAULT_GOODBYE)
-  const metadata = await conn.groupMetadata(m.chat).catch(() => null)
-  return m.reply(
-    `╭─❖ *${label}* ❖─╮\n` +
-    `│ Estado: ${enabled ? 'Activada' : 'Desactivada'}\n` +
-    `│\n${replacePreview(savedMessage, m, metadata)}\n` +
-    `╰───────────────╯\n\n` +
-    `Para configurar las bienvenidas y despedidas, escribe ${usedPrefix}menubienvenida.\n\n` +
-    `Usa:\n${usedPrefix}${command} on\n${usedPrefix}${command} off\n${usedPrefix}${command} msg <mensaje>`
-  )
+  if (media) await removeStoredMedia(previous)
+  return m.reply(`✅ ${isAudio ? 'Audio' : 'Mensaje o archivo'} de ${isWelcome ? 'bienvenida' : 'despedida'} guardado.`)
 }
 
-handler.help = ['bienvenida on/off/msg/imagen', 'despedida on/off/msg/imagen', 'imagenbienvenida', 'imagendespedida']
+handler.help = ['enable welcome|bye|audwel|audbye', 'disable welcome|bye|audwel|audbye', 'setwelcome <texto>', 'setbye <texto>', 'setaudwel', 'setaudbye']
 handler.tags = ['grupo']
-handler.command = ['bienvenida', 'despedida', 'bienvenidaimg', 'despedidaimg', 'imagenbienvenida', 'imagendespedida']
+handler.command = ['enable', 'disable', 'setwelcome', 'setbye', 'setaudwel', 'setaudbye']
 handler.group = true
 handler.admin = true
-handler.botAdmin = true
 
 export default handler

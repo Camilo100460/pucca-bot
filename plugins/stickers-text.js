@@ -4,6 +4,7 @@ import fluent from 'fluent-ffmpeg'
 import sharp from '../lib/sharp.js'
 import { addExif } from '../lib/sticker.js'
 import { resolveStickerMeta } from './stickers-sticker.js'
+import { getBotName } from '../lib/bot-name.js'
 
 const SIZE = 512
 const FRAME_COUNT = 12
@@ -211,7 +212,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
     if (!text) {
       return conn.sendMessage(m.chat, {
-        text: `*[❗] Escribe el texto del sticker animado o respondé a un mensaje.*\n\nEjemplos:\n> ${usedPrefix + command} Hola\n> ${usedPrefix + command} KACHOW BOT oficial\n> ${usedPrefix + command} línea uno\\nlínea dos\n> (respondé un mensaje con ${usedPrefix + command})`,
+        text: `*[❗] Escribe el texto del sticker animado o respondé a un mensaje.*\n\nEjemplos:\n> ${usedPrefix + command} Hola\n> ${usedPrefix + command} ${getBotName(conn)} oficial\n> ${usedPrefix + command} línea uno\\nlínea dos\n> (respondé un mensaje con ${usedPrefix + command})`,
         contextInfo: { ...rcanal.contextInfo }
       }, { quoted: m })
     }

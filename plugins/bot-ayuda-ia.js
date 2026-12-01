@@ -30,10 +30,13 @@ async function answerGeneralQuestion(question) {
 }
 
 const COMMAND_DESCRIPTIONS = {
-  imagenbienvenida: 'Personaliza la imagen que se envía cuando alguien entra al grupo. Uso: responde a una imagen con .imagenbienvenida; para quitarla usa .imagenbienvenida borrar. Solo administradores.',
-  imagendespedida: 'Personaliza la imagen que se envía cuando alguien sale del grupo. Uso: responde a una imagen con .imagendespedida; para quitarla usa .imagendespedida borrar. Solo administradores.',
-  bienvenida: 'Configura el saludo automático cuando alguien entra al grupo. Uso: .bienvenida on|off; .bienvenida msg <mensaje> (guarda el texto y activa la bienvenida); .bienvenida reset. Admite ${participant}, ${user}, ${group}, ${description}, ${memberCount}, ${date} y ${time}. Envía la foto de perfil o la imagen de respaldo. Requiere ser administrador y que el bot también sea administrador.',
-  despedida: 'Configura el mensaje automático cuando alguien sale del grupo. Uso: .despedida on|off; .despedida msg <mensaje> (guarda el texto y activa la despedida); .despedida reset. Admite ${participant}, ${user}, ${group}, ${description}, ${memberCount}, ${date} y ${time}. Envía la foto de perfil o la imagen de respaldo. Requiere ser administrador y que el bot también sea administrador.',
+  enable: 'Activa una función de bienvenida o despedida: .enable welcome, bye, audwel o audbye.',
+  disable: 'Desactiva una función de bienvenida o despedida: .disable welcome, bye, audwel o audbye.',
+  setwelcome: 'Configura el texto de bienvenida con .setwelcome <texto>; también acepta imagen, GIF o video citado. Variables: @user, @group y @desc.',
+  setbye: 'Configura el texto de despedida con .setbye <texto>; también acepta imagen, GIF o video citado. Variables: @user, @group y @desc.',
+  setaudwel: 'Guarda el audio de bienvenida respondiendo a un audio con .setaudwel.',
+  setaudbye: 'Guarda el audio de despedida respondiendo a un audio con .setaudbye.',
+  antidemote: 'Activa o desactiva la protección de administradores con .antidemote on|off. Solo quien la activó o el dueño puede desactivarla.',
   menubienvenidas: 'Muestra el estado de las bienvenidas y despedidas, explica cómo activarlas o desactivarlas, cambiar/restablecer sus mensajes y consultar las variables disponibles. Solo funciona en grupos y requiere permisos de administrador.',
   sticker: 'Crea un sticker de imagen, video o GIF con el handler de .prueba. Uso: responder al archivo con .prueba; también acepta .s, .sticker, .stickers y .stiker.',
   s: 'Crea un sticker usando el handler de .prueba. Uso: responder al archivo con .s; también puedes usar .prueba.',
@@ -114,7 +117,6 @@ const FILE_DESCRIPTIONS = {
   'audio-speed.js': 'Genera una versión acelerada del audio o nota de voz citados. Uso: responder al audio con .speed.',
   'economia-coins.js': 'Consulta tus coins o los de otro usuario. Uso: .balance [@usuario|número]; también .bal y .coins.',
   'group-fantasmas.js': 'Muestra hasta diez miembros no administradores con menor actividad registrada. Uso: .fantasmas; requiere permisos de administración y que el bot sea admin.',
-  'group-kick-todos.js': 'Expulsa a los miembros que no sean administradores. Uso: .kicktodos; requiere permisos de administración para el usuario y el bot.',
   'group-link.js': 'Muestra el enlace de invitación del grupo. Uso: .linkgroup; requiere que el bot sea administrador.',
   'group-reglas.js': 'Muestra la imagen de reglas del grupo con .reglas. Para guardarla o cambiarla, un administrador responde a una imagen con .reglas; para eliminarla usa .reglas borrar. La copia persiste al reiniciar el bot.',
   'free-discord.js': 'Guarda el enlace de invitación de Discord de este chat con .discord <enlace> y lo muestra con .discord. En grupos solo administradores pueden cambiarlo; el enlace persiste tras reiniciar el bot o cambiar la sesión.',

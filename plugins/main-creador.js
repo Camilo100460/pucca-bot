@@ -1,7 +1,7 @@
 /*
 import fs from 'fs'
 
-const OWNER_IMAGES = ['./menumay1.jpg', './menumay2.jpg', './menumay3.jpg', './menumay4.jpg']
+const OWNER_IMAGES = ['./storage/img/menu-principal.jpeg']
 const REMOVED_OWNER_NUMBERS = new Set(['573009438795', '19047931753'])
 
 function getConfiguredOwners() {

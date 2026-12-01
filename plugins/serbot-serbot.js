@@ -1,4 +1,4 @@
-const { useMultiFileAuthState, DisconnectReason, makeCacheableSignalKeyStore, fetchLatestBaileysVersion, Browsers } = (await import("@whiskeysockets/baileys"))
+const { useMultiFileAuthState, DisconnectReason, makeCacheableSignalKeyStore, Browsers } = (await import("@whiskeysockets/baileys"))
 import qrcode from "qrcode"
 import NodeCache from "node-cache"
 import fs from "fs"
@@ -10,6 +10,7 @@ import * as ws from "ws"
 const { child, spawn, exec } = await import("child_process")
 const { CONNECTING } = ws
 import { makeWASocket } from "../lib/simple.js"
+import { fetchWaVersion } from "../lib/wa-version.js"
 import { initViewOnceAntiListener } from "../lib/viewOnce.js"
 import { resolvePhoneNumber, extractPhoneFromArgs, getPrivateReplyJid, sendPrivateReply } from "../lib/resolve-phone.js"
 import { getSubBotsLogsJid } from '../lib/newsletter-rcanal.js'
@@ -191,7 +192,13 @@ export async function AYBot(options) {
       console.log(chalk.bold.redBright(`\n┆ Unhandled Rejection at: ${promise}, reason: ${reason}\n`))
     })
     const drmer = Buffer.from(drm1 + drm2, "base64")
-    let { version, isLatest } = await fetchLatestBaileysVersion()
+    let version
+    try {
+      version = await fetchWaVersion()
+    } catch (error) {
+      console.error('[subbot] No se pudo obtener una versión actual de WhatsApp:', error)
+      return
+    }
     const msgRetry = (MessageRetryMap) => { }
     const msgRetryCache = new NodeCache()
     let state, saveState, saveCreds
@@ -225,6 +232,7 @@ export async function AYBot(options) {
     let pairingCodeSent = false
     let pairingInProgress = false
     let hadNewLogin = false
+    let retries405 = 0
     const pairingPhone = phoneNumber
 
     const replyUser = async (text) => {
@@ -309,6 +317,17 @@ export async function AYBot(options) {
       if (connection === 'close') {
         const isPairingFlow = mcode && !state.creds.registered
 
+        if (reason === 405) {
+          if (retries405 >= 3) {
+            console.error(`[subbot] Error 405 para ${path.basename(pathAYBot)}: se agotaron los 3 reintentos; se conservaron las credenciales.`)
+            return
+          }
+          retries405++
+          console.error(`[subbot] Error 405 para ${path.basename(pathAYBot)}; reconectando (${retries405}/3) sin borrar las credenciales.`)
+          await creloadHandler(true).catch(console.error)
+          return
+        }
+
         if (pairingInProgress) {
           console.log(chalk.bold.yellow(`\n┆ Pairing en curso (+${path.basename(pathAYBot)}) esperando código...\n`))
           return
@@ -323,7 +342,7 @@ export async function AYBot(options) {
           await creloadHandler(true).catch(console.error)
         }
 
-        if ([405, 401].includes(reason)) {
+        if (reason === 401) {
           console.log(chalk.bold.magentaBright(`\n┆ Sesión inválida o cerrada manualmente. (+${path.basename(pathAYBot)})\n`))
           if (mcode && !state.creds.registered) {
             clearSubBotAuth(pathAYBot)
@@ -362,6 +381,7 @@ export async function AYBot(options) {
       if (global.db.data == null) loadDatabase()
 
       if (connection === 'open') {
+        retries405 = 0
         if (!global.db.data?.users) loadDatabase()
 
         console.log(chalk.bold.cyanBright(`\n🟢 ${sock.user?.name || sock.authState.creds.me.name || 'Sub-Bot'} (+${path.basename(pathAYBot)}) conectado exitosamente.`))
@@ -387,14 +407,16 @@ export async function AYBot(options) {
                 try {
           const botNumber = path.basename(pathAYBot)
           const configPath = path.join(pathAYBot, 'config.json')
-          let nombreBot = global.namebot || 'MAY-BOT'
-          let subConfig = { name: nombreBot, autoRead: false }
+          let nombreBot = global.namebot || 'Pucca Bot'
+          let subConfig = { autoRead: false }
           
           if (fs.existsSync(configPath)) {
             try {
               subConfig = { ...subConfig, ...JSON.parse(fs.readFileSync(configPath, 'utf-8')) }
               if (subConfig.name) nombreBot = subConfig.name
-            } catch (err) {}
+            } catch (err) {
+              console.error('[subbot] No se pudo leer la configuración:', err.message)
+            }
           } else {
             fs.writeFileSync(configPath, JSON.stringify(subConfig, null, 2))
           }

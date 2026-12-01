@@ -1,3 +1,5 @@
+import { getBotName } from '../lib/bot-name.js'
+
 let handler = async (m, { conn, text, usedPrefix, command }) => {
   if (!text || !text.trim()) {
     const user = global.db.data.users[m.sender] || {}
@@ -9,7 +11,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
       m.chat,
       `*[❗] Define el *pack* y/o el *autor* por defecto para tus stickers (.s, .st, .sw).*\n\n` +
         `Formato:\n> ${usedPrefix + command} pack | autor\n` +
-        `Ejemplo:\n> ${usedPrefix + command} MAY-BOT | Sunkovv\n` +
+        `Ejemplo:\n> ${usedPrefix + command} ${getBotName(conn)} | Sunkovv\n` +
         `Solo pack:\n> ${usedPrefix + command} Mi Pack\n` +
         `Borrar: ${usedPrefix}delstickermeta` +
         actual,

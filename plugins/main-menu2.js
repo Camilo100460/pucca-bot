@@ -1,3 +1,6 @@
+import { getBotName } from '../lib/bot-name.js'
+import { MENU_IMAGE } from '../lib/menu-image.js'
+
 // ==========================================
 // CONFIGURACIÓN DE MENÚS Y CONSTANTES
 // ==========================================
@@ -15,7 +18,7 @@ const MENU_CATEGORIES = [
 
 const GENERAL_MENU_ITEMS = [
   '🏠 .menu / .comandos',
-  '🐬 .menubienvenidas',
+  '💌 .menubienvenidas',
   '👑 .owner',
   'ℹ️ .info',
   '⚡ .ping',
@@ -25,7 +28,7 @@ const GENERAL_MENU_ITEMS = [
 ];
 
 export const MENU_BLOCKS = [
-  ['🏁 𝙋𝙄𝙎𝙏𝘼 𝙁𝙍𝙀𝙀 𝙁𝙄𝙍𝙀', [
+  ['🔥 𝙁𝙍𝙀𝙀 𝙁𝙄𝙍𝙀', [
     '◦ 🕹️ .freefire', '◦ 🏆 .12vs12', '◦ 🏆 .16vs16', '◦ ⚔️ .clk', '◦ ⚔️ .clk6vs6',
     '◦ ⚔️ .vv2', '◦ ⚔️ .vv2-6', '◦ ♾️ .infinito', '◦ ♾️ .infinito6vs6',
     '◦ 🏟️ .scrim', '◦ 🏟️ .cuadrilatero', '◦ 🛡️ .interna', '◦ 🔥 .interna6vs6',
@@ -39,7 +42,7 @@ export const MENU_BLOCKS = [
   ['🚩 𝘼𝘿𝙑𝙀𝙍𝙏𝙀𝙉𝘾𝙄𝘼𝙎', [
     '◦ ⚠️ .warn', '◦ ⚠️ .warnings', '◦ 🗑️ .delwarn', '◦ 👻 .fantasmas'
   ]],
-  ['⛽ 𝘿𝙀𝙎𝘾𝘼𝙍𝙂𝘼𝙎', [
+  ['📥 𝘿𝙀𝙎𝘾𝘼𝙍𝙂𝘼𝙎', [
     '◦ 📱 .aptoide', '◦ 🎬 .facebook', '◦ 📦 .git', '◦ 📸 .instagram', '◦ 🔎 .igsearch',
     '◦ 🖼️ .imagen', '◦ 📌 .pinterest', '◦ 🎵 .play / .music (máx. 10 min)', '◦ 🎵 .play2', '◦ 🎵 .sc',
     '◦ 🎵 .spotify (YouTube)', '◦ 🎬 .download', '◦ 🎞️ .tiktok2', '◦ 🎞️ .tiktok'
@@ -59,7 +62,7 @@ export const MENU_BLOCKS = [
     '◦ 🖼️ .sp', '◦ 🏷️ .sss / .ver', '◦ 🏷️ .prueba / .s / .sticker / .stickers', '◦ ✨ .sw', '◦ 📝 .st',
     '◦ 🟩 .tutu <texto>', '◦ 🖼️ .toimg'
   ]],
-  ['🏎️ 𝙅𝙐𝙀𝙂𝙊𝙎', [
+  ['🎮 𝙅𝙐𝙀𝙂𝙊𝙎', [
     '◦ 🎲 .adivinanza', '◦ ⚽ .futbol', '◦ 🏦 .banco', '◦ 💣 .bomba', '◦ 🎲 .dado', '◦ 📅 .daily',
     '◦ 🐱 .michi', '◦ ⛏️ .miner', '◦ 🪙 .moneda', '◦ 🎣 .pescar', '◦ 🕵️ .robar',
     '◦ 🎰 .ruleta', '◦ 🎰 .slot', '◦ 🎁 .sorpresa', '◦ 🍀 .suerte', '◦ 💸 .transf', '◦ 💼 .work',
@@ -76,10 +79,10 @@ export const MENU_BLOCKS = [
   ]],
   ['🛠️ 𝙂𝙍𝙐𝙋𝙊𝙎', [
     '◦ ➕ .adg', '◦ 🧹 .clear', '◦ 🔒 .close', '◦ 🗑️ .delete', '◦ 📝 .delnota',
-    '◦ ⬇️ .demote', '◦ 🚫 .ban', '◦ 🧹 .kicktodos', '◦ 🔇 .silenciar', '◦ 🔊 .desilenciar', '◦ 📝 .nota',
+    '◦ ⬇️ .demote', '◦ 🚫 .ban', '◦ 🔇 .silenciar', '◦ 🔊 .desilenciar', '◦ 📝 .nota',
     '◦ 🔓 .open', '◦ 📌 .fijar', '◦ ⬆️ .promote', '◦ 📄 .desgp', '◦ 📸 .photogp',
-    '◦ ✏️ .namegp', '◦ 📝 .vernotas', '◦ 📋 .reglas', '◦ ⚙️ .grupo', '◦ 👋 .bienvenida', '◦ 👋 .despedida',
-    '◦ 📸 .imagenbienvenida', '◦ 📸 .imagendespedida', '◦ 📋 .menubienvenidas', '◦ 🔗 .link', '◦ 🔗 .linkslist',
+    '◦ ✏️ .namegp', '◦ 📝 .vernotas', '◦ 📋 .reglas', '◦ ⚙️ .grupo', '◦ 🛡️ .antidemote on/off',
+    '◦ 👋 .menubienvenidas', '◦ 🔗 .link', '◦ 🔗 .linkslist',
     '◦ 📣 .hidetag', '◦ 📣 .notify', '◦ 👥 .tagall'
   ]],
   ['🏆 𝘾𝙊𝙈𝙐𝙉𝙄𝘿𝘼𝘿', [
@@ -93,7 +96,7 @@ export const MENU_BLOCKS = [
   ['🔞 𝙉𝙎𝙁𝙒', [
     '◦ 🔞 .hentai', '◦ 🔞 .xnxxsearch', '◦ 🔞 .xvideos', '◦ 🔞 .onlyfans'
   ]],
-  ['🚦 𝘼𝘿𝙈𝙄𝙉', [
+  ['👑 𝘼𝘿𝙈𝙄𝙉', [
     '◦ 👑 .admin on/off', '◦ 👑 .owner / .dueño / .dueña', '◦ 📂 .plugin', '◦ 📢 .difusiongrupos', '◦ 🚪 .exit', '◦ 🔗 .join',
     '◦ 📁 .nameplugins', '◦ 🔄 .reconnectbots', '◦ 🔧 .replugin', '◦ 🔁 .restart', '◦ 👁️ .setvist',
     '◦ 🤖 .subme', '◦ 🔄 .update', '◦ 👁️ .verplugin', '◦ 🤖 .listjadibot', '◦ ℹ️ .info', '◦ 🔢 .maxsubs'
@@ -123,43 +126,35 @@ let handler = async (m, { conn, args }) => {
   // Manejo del submenú de categorías
   if (String(args?.[0] || '').toLowerCase() === 'categorias') {
     return conn.sendMessage(m.chat, {
-      text: `╭━〔 🏁 *MENÚS ESPECIALIZADOS* 🏁 〕━━━⬣\n${MENU_CATEGORIES}\n╰━━━━━━━━━━━━━⬣`
+      text: `╭━〔 ❤️ *MENÚS ESPECIALIZADOS* 🖤 〕━━━⬣\n${MENU_CATEGORIES}\n╰━━━━━━━━━━━━━⬣`
     }, { quoted: m });
   }
 
   // Generación de bloques dinámicos
-  const generalBlock = renderMenuBlock('🏎️ 𝙂𝙀𝙉𝙀𝙍𝘼𝙇', GENERAL_MENU_ITEMS);
+  const generalBlock = renderMenuBlock('❤️ 𝙂𝙀𝙉𝙀𝙍𝘼𝙇', GENERAL_MENU_ITEMS);
   const blocks = MENU_BLOCKS
     .map(([title, commands]) => renderMenuBlock(title, commands))
     .join('\n\n');
 
-  // Cabecera y Pie de página con temática de carreras
   const header = 
 `
- 🏁 *KACHOW MENU* 🏎️💨
+ ❤️🖤 *${getBotName(conn)}* 🖤❤️
 
-👤 *Piloto:* @${m.sender.split('@')[0]}
-🏆 *Copa:* Piston Cup #95
+👤 *Usuario:* @${m.sender.split('@')[0]}
 🤖 *Pregunta:* .bot <pregunta>
 📂 *Más menús:* .categorias`;
 
   const footer = 
 `┏━━━━━━━━━━━━━━━┓
-┃ 🏁 *RADIADOR SPRINGS* 🏁
+┃ ❤️🖤 *${getBotName(conn)}* 🖤❤️
 ┃
-┃        ⚡ *KA-CHOW!* ⚡
-┃
-┃ « Velocidad. Yo soy velocidad. »
+┃ 💌 Tu espacio de comandos
 ┗━━━━━━━━━━━━━━━┛`;
 
   const menu = `${header}\n\n${generalBlock}\n\n${blocks}\n\n${footer}`;
 
-  // Selección aleatoria de imagen y envío
-  const menuImages = ['./menu1.jpg', './menu2.jpg', './menu3.jpg'];
-  const image = menuImages[Math.floor(Math.random() * menuImages.length)];
-
   await conn.sendMessage(m.chat, {
-    image: { url: image },
+    image: { url: MENU_IMAGE },
     caption: menu,
     mentions: [m.sender]
   }, { quoted: m });

@@ -1,16 +1,18 @@
 import { readFileSync } from 'node:fs'
+import { MENU_IMAGE } from '../lib/menu-image.js'
+import { getBotName } from '../lib/bot-name.js'
 
 const EXTRA_BLOCKS = [
   ['🎨 𝙎𝙏𝙄𝘾𝙆𝙀𝙍𝙎', [
     '◦ 🏷️ .prueba / .s / .sticker / .stickers', '◦ ✏️ .remeta', '◦ 🏷️ .take',
     '◦ ⚙️ .setmeta', '◦ 🖼️ .sticker-toimg'
   ]],
-  ['⛽ 𝘿𝙀𝙎𝘾𝘼𝙍𝙂𝘼𝙎', [
+  ['📥 𝘿𝙀𝙎𝘾𝘼𝙍𝙂𝘼𝙎', [
     '◦ 📱 .apps', '◦ 🎬 .fb', '◦ 📸 .ig', '◦ 🎵 .ytmp3',
     '◦ 🎬 .ytmp4', '◦ 🎵 .soundcloud', '◦ 🎵 .scdl', '◦ 🖼️ .imagee', '◦ 🖼️ .img'
   ]],
   ['🛠️ 𝙂𝙍𝙐𝙋𝙊𝙎', [
-    '◦ 🚫 .kick', '◦ 🚫 .expulsartodos', '◦ 🔇 .silenciar', '◦ 🔊 .desilenciar',
+    '◦ 🚫 .kick', '◦ 🔇 .silenciar', '◦ 🔊 .desilenciar',
     '◦ 🔗 .link', '◦ 📝 .vernotas', '◦ ⚠️ .delwarn', '◦ 👥 .invocar', '◦ 📣 .notify', '◦ 📣 .tag'
   ]],
   ['🏆 𝙍𝙀𝘼𝘾𝘾𝙄𝙊𝙉𝙀𝙎', [
@@ -19,15 +21,13 @@ const EXTRA_BLOCKS = [
   ['📡 𝘽𝙐𝙎𝙌𝙐𝙀𝘿𝘼', [
     '◦ 🔎 .image', '◦ 🆔 .getid', '◦ 📝 .translate', '◦ ⏱️ .timer', '◦ 🌐 .infoip', '◦ 📷 .qr'
   ]],
-  ['🚦 𝘼𝘿𝙈𝙄𝙉', [
+  ['👑 𝘼𝘿𝙈𝙄𝙉', [
     '◦ 👑 .creator', '◦ 🔄 .reconnect', '◦ 🔄 .reboot', '◦ 📁 .viewplugin', '◦ 🔧 .fixed', '◦ 🤖 .botinfo'
   ]],
-  ['🏎️ 𝙅𝙐𝙀𝙂𝙊𝙎', [
+  ['🎮 𝙅𝙐𝙀𝙂𝙊𝙎', [
     '◦ 🕵️ .doxeo', '◦ 🧠 .iqtest', '◦ 💖 .love'
   ]]
 ]
-
-const menuImages = ['./menu1.jpg', './menu2.jpg', './menu3.jpg']
 
 const renderMenuBlock = (title, commands) => {
   const footer = '╰ ' + '◦'.repeat(34)
@@ -39,9 +39,8 @@ let handler = async (m, { conn }) => {
     .map(([title, commands]) => renderMenuBlock(title, commands))
     .join('\n\n')
 
-  const menu = `📂 *𝘼𝘿𝙄𝘾𝙄𝙊𝙉𝘼𝙇𝙀𝙎*\n\n📌 *Hola,* @${m.sender.split('@')[0]}\n\n${blocks}`
-  const imagePath = menuImages[Math.floor(Math.random() * menuImages.length)]
-  const image = readFileSync(new URL(`../${imagePath}`, import.meta.url))
+  const menu = `❤️🖤 *${getBotName(conn)}* 🖤❤️\n📂 *𝘼𝘿𝙄𝘾𝙄𝙊𝙉𝘼𝙇𝙀𝙎*\n\n💌 *Hola,* @${m.sender.split('@')[0]}\n\n${blocks}`
+  const image = readFileSync(MENU_IMAGE)
 
   await conn.sendMessage(m.chat, {
     image,
