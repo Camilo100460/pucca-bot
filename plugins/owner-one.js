@@ -63,11 +63,25 @@ let handler = async (m, { conn, args, usedPrefix, command, isOwner }) => {
   }
 
   const permanentType = resolvePermanentRentalType(action)
+  if (permanentType === 'infinite') {
+    try {
+      await savePermanentRental(m.chat, permanentType, m.sender)
+    } catch (error) {
+      console.error('Error al activar el alquiler infinito:', error)
+      await conn.sendMessage(m.chat, {
+        react: { text: '👎', key: m.key }
+      })
+      return
+    }
+
+    await conn.sendMessage(m.chat, {
+      react: { text: '👍', key: m.key }
+    })
+    return
+  }
+
   if (permanentType) {
     await savePermanentRental(m.chat, permanentType, m.sender)
-
-    const label = permanentType === 'official' ? 'Grupo Oficial ♾️' : 'Infinito ♾️'
-
     await sendRayoAudio(conn, m.chat, m)
     return
   }
