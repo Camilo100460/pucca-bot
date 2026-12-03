@@ -10,6 +10,7 @@ import { resolveStickerMeta } from './stickers-sticker.js'
 
 const MAX_VIDEO_SECONDS = 7
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024
+const MAX_ANIMATED_STICKER_BYTES = 500 * 1024
 const COOLDOWN_MS = 10_000
 const lastUsedAt = new Map()
 
@@ -47,7 +48,7 @@ async function downloadFromUrl(url) {
   return { buffer, mime, seconds: 0 }
 }
 
-async function convertVideoToSticker(buffer, mime) {
+async function convertVideoToSticker(buffer, mime, packname, author) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'prueba-sticker-'))
   const inputExt = mime === 'video/webm' ? 'webm' : mime === 'video/quicktime' ? 'mov' : 'mp4'
   const inputPath = path.join(tempDir, `input-video.${inputExt}`)
@@ -55,34 +56,37 @@ async function convertVideoToSticker(buffer, mime) {
 
   try {
     await fs.writeFile(inputPath, buffer)
-    await new Promise((resolve, reject) => {
-      const args = [
-        '-y', '-i', inputPath, '-t', String(MAX_VIDEO_SECONDS),
-        '-vcodec', 'libwebp',
-        '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15,split[a][b];[a]palettegen=reserve_transparent=on:transparency_color=ffffff[p];[b][p]paletteuse',
-        '-loop', '0', '-preset', 'default', '-an', '-q:v', '85',
-        outputPath
-      ]
-      const ffmpeg = spawn('ffmpeg', args, { windowsHide: true })
-      let stderr = ''
-      ffmpeg.stderr.setEncoding('utf8')
-      ffmpeg.stderr.on('data', chunk => { stderr += chunk })
-      ffmpeg.once('error', reject)
-      ffmpeg.once('close', code => {
-        if (code === 0) resolve()
-        else reject(new Error(`FFmpeg terminó con código ${code}: ${stderr.trim().slice(-1200)}`))
+    for (const [fps, quality] of [[15, 85], [15, 65], [12, 50], [10, 40], [8, 30], [6, 20], [5, 10]]) {
+      await new Promise((resolve, reject) => {
+        const args = [
+          '-y', '-i', inputPath, '-t', String(MAX_VIDEO_SECONDS),
+          '-vcodec', 'libwebp',
+          '-vf', `scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=${fps},split[a][b];[a]palettegen=reserve_transparent=on:transparency_color=ffffff[p];[b][p]paletteuse`,
+          '-loop', '0', '-preset', 'default', '-an', '-q:v', String(quality),
+          outputPath
+        ]
+        const ffmpeg = spawn('ffmpeg', args, { windowsHide: true })
+        let stderr = ''
+        ffmpeg.stderr.setEncoding('utf8')
+        ffmpeg.stderr.on('data', chunk => { stderr += chunk })
+        ffmpeg.once('error', reject)
+        ffmpeg.once('close', code => {
+          if (code === 0) resolve()
+          else reject(new Error(`FFmpeg terminó con código ${code}: ${stderr.trim().slice(-1200)}`))
+        })
       })
-    })
-
-    return await fs.readFile(outputPath)
+      const finalSticker = await addExif(await fs.readFile(outputPath), packname, author)
+      if (finalSticker.length <= MAX_ANIMATED_STICKER_BYTES) return finalSticker
+    }
+    throw new Error('El sticker sigue superando los 500 KB. Prueba con un video más corto o menos detallado.')
   } finally {
-    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {})
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(error => {
+      console.warn('[sticker] No se pudo limpiar el archivo temporal:', error.message)
+    })
   }
 }
 
 async function convertToSticker(buffer, mime) {
-  if (mime.startsWith('video/')) return convertVideoToSticker(buffer, mime)
-
   const metadata = await sharp(buffer, { animated: true }).metadata()
   if ((metadata.pages || 1) > 1) {
     return sharp(buffer, { animated: true })
@@ -152,8 +156,9 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     const packname = user.packname || defaults.packname
     const author = user.packname ? (user.author || defaults.author) : defaults.author
 
-    const webp = await convertToSticker(media.buffer, media.mime)
-    const finalSticker = await addExif(webp, packname, author)
+    const finalSticker = media.mime.startsWith('video/')
+      ? await convertVideoToSticker(media.buffer, media.mime, packname, author)
+      : await addExif(await convertToSticker(media.buffer, media.mime), packname, author)
     const audio = media.mime.startsWith('video/') ? await extraerAudioOgg(media.buffer, MAX_VIDEO_SECONDS) : null
     if (audio) {
       await enviarStickerConSonido(conn, m.chat, finalSticker, { buf: audio.buffer }, audio.seconds, { quoted: m })

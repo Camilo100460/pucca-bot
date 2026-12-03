@@ -96,6 +96,27 @@ test('convierte un video con audio, conserva el audio al cambiar metadatos y res
   assert.equal(conn.relayed.length, 2)
 })
 
+test('comprime un video detallado a menos de 500 KB incluyendo metadatos', async () => {
+  const file = path.join(temp, 'detailed.mp4')
+  execFileSync('ffmpeg', [
+    '-y', '-hide_banner', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', 'testsrc2=size=512x512:rate=15',
+    '-vf', 'noise=alls=20:allf=t', '-t', '4', '-c:v', 'mpeg4', '-q:v', '3', file
+  ])
+  const video = await fs.readFile(file)
+  const conn = createConnection()
+  const message = {
+    chat: 'group@g.us', sender: 'three@s.whatsapp.net', pushName: 'Prueba',
+    key: { id: 'three', remoteJid: 'group@g.us' },
+    quoted: { msg: { mimetype: 'video/mp4', seconds: 4 }, download: async () => video },
+    reply: async text => conn.replies.push(text)
+  }
+  await sticker(message, { conn, args: [], usedPrefix: '.', command: 's' })
+  assert.deepEqual(conn.replies, [])
+  assert.equal(conn.files.length, 1)
+  assert.ok(conn.files[0][1].length <= 500 * 1024)
+})
+
 test('recupera audio de un sticker recibido y lo conserva tras reiniciar', async () => {
   receivedHash = Buffer.alloc(32, 7)
   receivedAudio = Buffer.from('audio-protobuf')

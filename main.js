@@ -18,10 +18,9 @@ import path, { join } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { platform } from 'process'
 import * as ws from 'ws'
-import { readdirSync, statSync, existsSync, readFileSync, watch, mkdirSync } from 'fs'
+import { readdirSync, statSync, existsSync, watch, mkdirSync } from 'fs'
 import yargs from 'yargs'
 import chalk from 'chalk'
-import syntaxerror from 'syntax-error'
 import { format } from 'util'
 import pino from 'pino'
 import { makeWASocket, protoType, serialize } from './lib/simple.js'
@@ -448,20 +447,13 @@ global.reload = async (_ev, filename) => {
       }
     } else conn.logger.info(`New plugin - '${filename}'`)
 
-    const err = syntaxerror(readFileSync(dir), filename, {
-      sourceType: 'module',
-      allowAwaitOutsideFunction: true,
-    })
-    if (err) conn.logger.error(`Syntax error while loading '${filename}':\n${format(err)}`)
-    else {
-      try {
-        const module = await import(`${global.__filename(dir)}?update=${Date.now()}`)
-        global.plugins[filename] = normalizePlugin(module.default || module)
-      } catch (e) {
-        conn.logger.error(`Error requiring plugin '${filename}':\n${format(e)}`)
-      } finally {
-        global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
-      }
+    try {
+      const module = await import(`${global.__filename(dir)}?update=${Date.now()}`)
+      global.plugins[filename] = normalizePlugin(module.default || module)
+    } catch (e) {
+      conn.logger.error(`Error requiring plugin '${filename}':\n${format(e)}`)
+    } finally {
+      global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
     }
   }
 }
