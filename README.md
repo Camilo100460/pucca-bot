@@ -249,6 +249,12 @@ el archivo. No publiques `.env` ni guardes las claves en el repositorio.
 `.play` busca en YouTube y usa Delirius como respaldo si la búsqueda principal
 falla o no devuelve resultados; la descarga sigue dependiendo de NaufraBot.
 
+`.s` conserva el audio de videos de hasta 7 segundos en stickers animados;
+requiere `ffmpeg` y `ffprobe`. `.take` conserva el audio cuando el bot lo ha
+registrado. Esta función usa un formato experimental de WhatsApp, por lo que su
+reproducción depende del cliente. El bot guarda datos del audio en una caché
+local ignorada por Git en `storage/stickers-sonido-cache.json`.
+
 ---
 
 ## Uso

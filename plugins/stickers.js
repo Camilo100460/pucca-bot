@@ -5,6 +5,7 @@ import path from 'node:path'
 import fetch from 'node-fetch'
 import sharp from '../lib/sharp.js'
 import { addExif } from '../lib/sticker.js'
+import { enviarStickerConSonido, extraerAudioOgg } from '../lib/sticker-sonido.js'
 import { resolveStickerMeta } from './stickers-sticker.js'
 
 const MAX_VIDEO_SECONDS = 7
@@ -56,7 +57,7 @@ async function convertVideoToSticker(buffer, mime) {
     await fs.writeFile(inputPath, buffer)
     await new Promise((resolve, reject) => {
       const args = [
-        '-y', '-i', inputPath,
+        '-y', '-i', inputPath, '-t', String(MAX_VIDEO_SECONDS),
         '-vcodec', 'libwebp',
         '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15,split[a][b];[a]palettegen=reserve_transparent=on:transparency_color=ffffff[p];[b][p]paletteuse',
         '-loop', '0', '-preset', 'default', '-an', '-q:v', '85',
@@ -153,7 +154,12 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
     const webp = await convertToSticker(media.buffer, media.mime)
     const finalSticker = await addExif(webp, packname, author)
-    await conn.sendFile(m.chat, finalSticker, 'sticker.webp', '', m, null, global.rcanal)
+    const audio = media.mime.startsWith('video/') ? await extraerAudioOgg(media.buffer, MAX_VIDEO_SECONDS) : null
+    if (audio) {
+      await enviarStickerConSonido(conn, m.chat, finalSticker, { buf: audio.buffer }, audio.seconds, { quoted: m })
+    } else {
+      await conn.sendFile(m.chat, finalSticker, 'sticker.webp', '', m, null, global.rcanal)
+    }
     lastUsedAt.set(m.sender, now)
   } catch (error) {
     console.error('[prueba]', error)

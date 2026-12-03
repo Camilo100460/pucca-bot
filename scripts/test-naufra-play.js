@@ -106,6 +106,19 @@ test('play busca luna y descarga el primer resultado', async () => {
   assert.equal(messages[2].react.text, '✅')
 })
 
+test('play usa el identificador si el resultado no incluye enlace', async () => {
+  yts.search = async () => ({ videos: [{ title: 'Luna', videoId: 'luna', seconds: 200 }] })
+  axios.get = async (url, options) => {
+    assert.equal(url, 'https://api.naufrabot.com/ytmp4')
+    assert.equal(options.params.url, 'https://youtu.be/luna')
+    return { data: Buffer.alloc(20 * 1024), headers: { 'content-type': 'video/mp4' } }
+  }
+  const { m, messages, args } = createContext('luna')
+  await handler(m, args)
+  assert.equal(messages[1].fileName, 'Luna.m4a')
+  assert.equal(messages[2].react.text, '✅')
+})
+
 test('play usa la búsqueda de respaldo si YouTube no devuelve resultados', async () => {
   yts.search = async () => ({ videos: [] })
   axios.get = async (url, options) => {

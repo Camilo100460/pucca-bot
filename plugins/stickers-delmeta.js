@@ -1,5 +1,6 @@
 import { addExif } from '../lib/sticker.js'
 import { getBotName } from '../lib/bot-name.js'
+import { audioDeSticker, enviarStickerConSonido } from '../lib/sticker-sonido.js'
 
 /**
  * Cambia packname/autor de un sticker (estático o animado) sin re-encodear.
@@ -74,15 +75,12 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
    
     const finalSticker = await addExif(buffer, packname, author)
 
-    await conn.sendFile(
-      m.chat,
-      finalSticker,
-      'sticker.webp',
-      '',
-      m,
-      null,
-      global.rcanal
-    )
+    const audio = audioDeSticker((q.msg || q).fileSha256)
+    if (audio) {
+      await enviarStickerConSonido(conn, m.chat, finalSticker, { raw: audio }, 7, { quoted: m })
+    } else {
+      await conn.sendFile(m.chat, finalSticker, 'sticker.webp', '', m, null, global.rcanal)
+    }
   } catch (e) {
     console.error('[delmeta]', e)
     return conn.reply(

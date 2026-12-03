@@ -27,6 +27,7 @@ import pino from 'pino'
 import { makeWASocket, protoType, serialize } from './lib/simple.js'
 import { fetchWaVersion } from './lib/wa-version.js'
 import { initViewOnceAntiListener } from './lib/viewOnce.js'
+import { instalarStickerSonido } from './lib/sticker-sonido.js'
 import { Low, JSONFile } from 'lowdb'
 import lodash from 'lodash' 
 import readline from 'readline'
@@ -46,6 +47,7 @@ const PORT = process.env.PORT || process.env.SERVER_PORT || 3000
 
 protoType()
 serialize()
+instalarStickerSonido()
 
 global.__filename = function filename(pathURL = import.meta.url, rmPrefix = platform !== 'win32') {
   return rmPrefix ? /file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL : pathToFileURL(pathURL).toString();

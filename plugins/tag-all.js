@@ -23,9 +23,12 @@ var handler = async (m, { conn, text, participants, isAdmin, command }) => {
 
   let usuarios = participants.map(u => conn.decodeJid(u.id))
   const textoOriginal = typeof m.text === 'string' ? m.text.trim() : ''
+  const textoNotificacion = typeof m.text === 'string'
+    ? m.text.trimStart().replace(/^\S+(?:\r\n|\s)?/, '')
+    : text
   let textoTag = esAliasPlus
     ? (textoOriginal || text || (m.quoted?.text ? m.quoted.text : '¡¡¡Hola!!!'))
-    : (text || (m.quoted?.text ? m.quoted.text : (modoNotificacion ? '🔔 Notificación para todos' : '¡¡¡Hola!!!')))
+    : (textoNotificacion?.trim() ? textoNotificacion : (m.quoted?.text ? m.quoted.text : '🔔 Notificación para todos'))
 
   try {
     let citado = m.quoted ? await m.getQuotedObj() : null
