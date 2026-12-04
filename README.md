@@ -273,6 +273,9 @@ Prefijo por defecto: `.`
 
 Más comandos en `.menu` / `.menu2` dentro del chat.
 
+`.hd` amplía y mejora la nitidez de imágenes localmente. No usa IA ni recupera
+detalles que ya se perdieron en la imagen original.
+
 En grupos, `.menubienvenidas` muestra los comandos de bienvenida, despedida y
 audio. Las funciones se activan por separado con `.enable` y `.disable`;
 `.setwelcome` y `.setbye` aceptan texto y medios citados, y `.setaudwel` y

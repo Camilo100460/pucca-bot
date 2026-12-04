@@ -1,9 +1,4 @@
-import { mkdir, writeFile, unlink } from 'fs/promises'
-import { join } from 'path'
-import { existsSync } from 'fs'
-import fetch from 'node-fetch'
 import sharp from '../lib/sharp.js'
-import { webp2png } from '../lib/webp2mp4.js'
 
 const MAX_SIDE = 4096
 const MAX_SCALE = 4
@@ -66,18 +61,7 @@ function calcOutputDims(origW, origH, scale) {
 }
 
 async function loadImageBuffer(media, mime) {
-  if (/webp/i.test(mime)) {
-    try {
-      return await sharp(media).rotate().toBuffer()
-    } catch {
-      const url = await webp2png(media)
-      if (!url) throw new Error('No se pudo convertir el sticker')
-      const res = await fetch(url)
-      return Buffer.from(await res.arrayBuffer())
-    }
-  }
-
-  if (/image\//i.test(mime)) {
+  if (/webp|image\//i.test(mime)) {
     return sharp(media).rotate().toBuffer()
   }
 
@@ -87,15 +71,14 @@ async function loadImageBuffer(media, mime) {
 async function enhanceToHd(buffer, dims) {
   const out = await sharp(buffer)
     .rotate()
-    .median(3)
     .normalize()
     .modulate({ brightness: 1.03, saturation: 1.1 })
-    .sharpen({ sigma: 1.35, m1: 0.55, m2: 0.4 })
     .resize(dims.width, dims.height, {
       kernel: sharp.kernel.lanczos3,
       fit: 'fill',
       withoutEnlargement: false
     })
+    .sharpen({ sigma: 1.4, m1: 1.5, m2: 2.5, y2: 25, y3: 50 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
 
@@ -110,8 +93,6 @@ function formatSize(bytes) {
 }
 
 let handler = async (m, { conn, args, usedPrefix, command }) => {
-  let tmpPath = ''
-
   try {
     const target = resolveMediaTarget(m)
 
@@ -132,29 +113,20 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     const dims = calcOutputDims(sourceMeta.width, sourceMeta.height, scale)
     const { buffer, width, height } = await enhanceToHd(source, dims)
 
-    const tmpDir = join(process.cwd(), 'tmp')
-    if (!existsSync(tmpDir)) await mkdir(tmpDir, { recursive: true })
-
-    tmpPath = join(tmpDir, `hd_${Date.now()}.jpg`)
-    await writeFile(tmpPath, buffer)
-
-    const caption = `*[✓] Imagen mejorada (HD)*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${scale.toFixed(2).replace(/\.00$/, '')}`
+    const actualScale = width / sourceMeta.width
+    const caption = `*[✓] Imagen mejorada localmente (sin IA)*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}`
 
     await conn.sendMessage(m.chat, {
-      image: { url: tmpPath },
+      image: buffer,
       caption,
       contextInfo: { ...rcanal.contextInfo }
     }, { quoted: m })
   } catch (e) {
     console.error('[hd] Error:', e)
-    conn.sendMessage(m.chat, {
+    await conn.sendMessage(m.chat, {
       text: `*[❌] Error al mejorar la imagen: ${e.message || 'desconocido'}*`,
       contextInfo: { ...rcanal.contextInfo }
     }, { quoted: m })
-  } finally {
-    if (tmpPath) {
-      try { await unlink(tmpPath) } catch {}
-    }
   }
 }
 
