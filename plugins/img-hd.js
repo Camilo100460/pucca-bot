@@ -73,12 +73,13 @@ async function enhanceToHd(buffer, dims) {
     .rotate()
     .normalize()
     .modulate({ brightness: 1.03, saturation: 1.1 })
+    .linear(1.35, -10)
     .resize(dims.width, dims.height, {
       kernel: sharp.kernel.lanczos3,
       fit: 'fill',
       withoutEnlargement: false
     })
-    .sharpen({ sigma: 1.4, m1: 1.5, m2: 2.5, y2: 25, y3: 50 })
+    .sharpen({ sigma: 1.5, m1: 2, m2: 3, y2: 35, y3: 70 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
 
@@ -114,7 +115,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     const { buffer, width, height } = await enhanceToHd(source, dims)
 
     const actualScale = width / sourceMeta.width
-    const caption = `*[✓] Imagen mejorada localmente (sin IA)*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}`
+    const caption = `*[✓] Imagen mejorada localmente*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}`
 
     await conn.sendMessage(m.chat, {
       image: buffer,

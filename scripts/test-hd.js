@@ -39,7 +39,7 @@ test('hd amplía la imagen conservando detalles pequeños', async () => {
   assert.equal(metadata.height, 160)
   const stats = await sharp(output.image).stats()
   assert.ok(stats.channels[0].stdev > 62, 'Los detalles finos deben conservar suficiente contraste')
-  assert.match(output.caption, /sin IA/)
+  assert.doesNotMatch(output.caption, /sin IA/i)
 })
 
 test('hd procesa un sticker WebP localmente', async () => {
@@ -55,4 +55,40 @@ test('hd procesa un sticker WebP localmente', async () => {
   const metadata = await sharp(sent[0].image).metadata()
   assert.equal(metadata.width, 80)
   assert.equal(metadata.height, 60)
+})
+
+test('hd aumenta el contraste y la nitidez de una captura oscura', async () => {
+  global.rcanal = { contextInfo: {} }
+  let strokes = ''
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 30; i++) {
+      const x = 20 + i * 9
+      const y = 34 + row * 55
+      strokes += `<rect x="${x}" y="${y}" width="2" height="16"/><rect x="${x}" y="${y}" width="6" height="2"/><rect x="${x}" y="${y + 7}" width="5" height="2"/>`
+    }
+  }
+  const svg = `<svg width="320" height="160" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="160" fill="#29242f"/><rect width="320" height="4" fill="#eee"/><g fill="#a49c93">${strokes}</g><path d="M0 80H320" stroke="#111" stroke-width="2"/></svg>`
+  const input = await sharp(Buffer.from(svg)).blur(0.7).png().toBuffer()
+  const sent = []
+  const conn = { sendMessage: async (chat, message) => sent.push(message) }
+  const m = {
+    chat: 'group@g.us',
+    quoted: { mtype: 'imageMessage', msg: { mimetype: 'image/png' }, download: async () => input }
+  }
+  await hd(m, { conn, args: ['2x'], usedPrefix: '.', command: 'hd' })
+  const baseline = await sharp(input).resize(640, 320).jpeg({ quality: 96, chromaSubsampling: '4:4:4' }).toBuffer()
+  const contrast = async buffer => (await sharp(buffer).greyscale().stats()).channels[0].stdev
+  const edgeStrength = async buffer => {
+    const { data, info } = await sharp(buffer).greyscale().raw().toBuffer({ resolveWithObject: true })
+    let total = 0
+    for (let y = 10; y < info.height; y++) {
+      for (let x = 1; x < info.width; x++) {
+        const index = y * info.width + x
+        total += Math.abs(data[index] - data[index - 1])
+      }
+    }
+    return total / ((info.height - 10) * (info.width - 1))
+  }
+  assert.ok(await contrast(sent[0].image) > (await contrast(baseline)) * 1.4)
+  assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(baseline)) * 2.2)
 })
