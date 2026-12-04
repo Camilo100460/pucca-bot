@@ -90,9 +90,9 @@ test('hd aumenta el contraste y la nitidez de una captura oscura', async () => {
   const previous = await sharp(input)
     .normalize()
     .modulate({ brightness: 1.03, saturation: 1.1 })
-    .linear(1.35, -10)
+    .linear(1.8, -25)
     .resize(640, 320, { kernel: sharp.kernel.lanczos3, fit: 'fill', withoutEnlargement: false })
-    .sharpen({ sigma: 1.5, m1: 2, m2: 3, y2: 35, y3: 70 })
+    .sharpen({ sigma: 2, m1: 4, m2: 6, y2: 50, y3: 100 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
   const contrast = async buffer => (await sharp(buffer).greyscale().stats()).channels[0].stdev
@@ -107,16 +107,30 @@ test('hd aumenta el contraste y la nitidez de una captura oscura', async () => {
     }
     return total / ((info.height - 10) * (info.width - 1))
   }
-  assert.ok(await contrast(sent[0].image) > (await contrast(baseline)) * 1.4)
-  assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(baseline)) * 2.2)
-  assert.ok(await contrast(sent[0].image) > (await contrast(previous)) * 1.1, 'El contraste debe aumentar frente al filtro anterior')
-  assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(previous)) * 1.15, 'La nitidez debe aumentar frente al filtro anterior')
+  assert.ok(await contrast(sent[0].image) > (await contrast(baseline)) * 1.2)
+  assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(baseline)) * 1.5)
+  assert.ok(await contrast(sent[0].image) < (await contrast(previous)) * 0.95, 'El contraste debe ser más suave que antes')
+  assert.ok(await edgeStrength(sent[0].image) < (await edgeStrength(previous)) * 0.9, 'La nitidez debe ser más suave que antes')
   const sameSize = await Promise.all(sent.slice(0, 3).map(({ image }) => sharp(image).resize(640, 320).png().toBuffer()))
   const contrasts = await Promise.all(sameSize.map(contrast))
   const edges = await Promise.all(sameSize.map(edgeStrength))
-  assert.ok(contrasts[0] < contrasts[1] && contrasts[1] < contrasts[2], `Contrastes: ${contrasts}`)
-  const previousEdges = await edgeStrength(previous)
-  assert.ok(edges.every(edge => edge > previousEdges), `Nitidez: ${edges}`)
+  assert.ok(contrasts[2] > contrasts[0], `Contrastes: ${contrasts}`)
+  const baselineEdges = await edgeStrength(baseline)
+  assert.ok(edges.every(edge => edge > baselineEdges * 1.5), `Nitidez: ${edges}`)
+
+  const previousMax = await sharp(input)
+    .normalize()
+    .modulate({ brightness: 1.03, saturation: 1.1 })
+    .linear(2.6, -85)
+    .resize(1280, 640, { kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 3, m1: 8, m2: 10, y2: 70, y3: 140 })
+    .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
+    .toBuffer()
+  const clipped = async buffer => {
+    const data = await sharp(buffer).greyscale().raw().toBuffer()
+    return data.reduce((count, value) => count + (value <= 5 || value >= 250 ? 1 : 0), 0)
+  }
+  assert.ok(await clipped(sent[2].image) < await clipped(previousMax), 'La intensidad máxima debe recortar menos luces y sombras')
 })
 
 test('hd x4 respeta el límite de dimensiones sin reducir la intensidad', async () => {

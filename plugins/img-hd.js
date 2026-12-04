@@ -67,14 +67,14 @@ async function enhanceToHd(buffer, dims, strength) {
   const out = await sharp(buffer)
     .rotate()
     .normalize()
-    .modulate({ brightness: 1.03, saturation: 1.1 })
-    .linear(1.8 + level * 0.4, -25 - level * 30)
+    .modulate({ brightness: 1.03, saturation: 1.05 })
+    .linear(1.3 + level * 0.08, -10 - level * 5)
     .resize(dims.width, dims.height, {
       kernel: sharp.kernel.lanczos3,
       fit: 'fill',
       withoutEnlargement: false
     })
-    .sharpen({ sigma: 2 + level * 0.5, m1: 4 + level * 2, m2: 6 + level * 2, y2: 50 + level * 10, y3: 100 + level * 20 })
+    .sharpen({ sigma: 1.35 + level * 0.15, m1: 1.5 + level * 0.35, m2: 2.4 + level * 0.4, y2: 25 + level * 5, y3: 45 + level * 5 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
 
