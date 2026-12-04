@@ -273,8 +273,12 @@ Prefijo por defecto: `.`
 
 Más comandos en `.menu` / `.menu2` dentro del chat.
 
-`.hd` amplía imágenes y mejora su nitidez y contraste localmente. No usa IA ni
-recupera detalles que ya se perdieron en la imagen original.
+`.hd` amplía imágenes y aplica una mejora intensa de nitidez y contraste
+localmente, que puede acentuar ruido o perder detalles en luces y sombras. No
+usa IA ni recupera detalles que ya se perdieron en la imagen original.
+Usa `.hd x2`, `.hd x3` o `.hd x4` para aumentar progresivamente la escala y
+la intensidad; `x4` es el máximo. Sin argumento se usa intensidad `x2` y escala
+automática. La ampliación real está limitada a 4096 píxeles por lado.
 
 En grupos, `.menubienvenidas` muestra los comandos de bienvenida, despedida y
 audio. Las funciones se activan por separado con `.enable` y `.disable`;

@@ -75,8 +75,26 @@ test('hd aumenta el contraste y la nitidez de una captura oscura', async () => {
     chat: 'group@g.us',
     quoted: { mtype: 'imageMessage', msg: { mimetype: 'image/png' }, download: async () => input }
   }
-  await hd(m, { conn, args: ['2x'], usedPrefix: '.', command: 'hd' })
+  for (const arg of ['x2', 'x3', 'x4', 'x9']) {
+    await hd(m, { conn, args: [arg], usedPrefix: '.', command: 'hd' })
+  }
+  for (const [index, scale] of [2, 3, 4, 4].entries()) {
+    assert.ok(sent[index].image, sent[index].text)
+    const metadata = await sharp(sent[index].image).metadata()
+    assert.equal(metadata.width, 320 * scale)
+    assert.equal(metadata.height, 160 * scale)
+    assert.match(sent[index].caption, new RegExp(`Intensidad: x${scale}`))
+  }
+  assert.deepEqual(sent[2].image, sent[3].image)
   const baseline = await sharp(input).resize(640, 320).jpeg({ quality: 96, chromaSubsampling: '4:4:4' }).toBuffer()
+  const previous = await sharp(input)
+    .normalize()
+    .modulate({ brightness: 1.03, saturation: 1.1 })
+    .linear(1.35, -10)
+    .resize(640, 320, { kernel: sharp.kernel.lanczos3, fit: 'fill', withoutEnlargement: false })
+    .sharpen({ sigma: 1.5, m1: 2, m2: 3, y2: 35, y3: 70 })
+    .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
+    .toBuffer()
   const contrast = async buffer => (await sharp(buffer).greyscale().stats()).channels[0].stdev
   const edgeStrength = async buffer => {
     const { data, info } = await sharp(buffer).greyscale().raw().toBuffer({ resolveWithObject: true })
@@ -91,4 +109,28 @@ test('hd aumenta el contraste y la nitidez de una captura oscura', async () => {
   }
   assert.ok(await contrast(sent[0].image) > (await contrast(baseline)) * 1.4)
   assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(baseline)) * 2.2)
+  assert.ok(await contrast(sent[0].image) > (await contrast(previous)) * 1.1, 'El contraste debe aumentar frente al filtro anterior')
+  assert.ok(await edgeStrength(sent[0].image) > (await edgeStrength(previous)) * 1.15, 'La nitidez debe aumentar frente al filtro anterior')
+  const sameSize = await Promise.all(sent.slice(0, 3).map(({ image }) => sharp(image).resize(640, 320).png().toBuffer()))
+  const contrasts = await Promise.all(sameSize.map(contrast))
+  const edges = await Promise.all(sameSize.map(edgeStrength))
+  assert.ok(contrasts[0] < contrasts[1] && contrasts[1] < contrasts[2], `Contrastes: ${contrasts}`)
+  const previousEdges = await edgeStrength(previous)
+  assert.ok(edges.every(edge => edge > previousEdges), `Nitidez: ${edges}`)
+})
+
+test('hd x4 respeta el límite de dimensiones sin reducir la intensidad', async () => {
+  global.rcanal = { contextInfo: {} }
+  const input = await sharp({ create: { width: 1100, height: 20, channels: 3, background: '#4488cc' } }).png().toBuffer()
+  const sent = []
+  const conn = { sendMessage: async (chat, message) => sent.push(message) }
+  const m = {
+    chat: 'group@g.us',
+    quoted: { mtype: 'imageMessage', msg: { mimetype: 'image/png' }, download: async () => input }
+  }
+  await hd(m, { conn, args: ['x4'], usedPrefix: '.', command: 'hd' })
+  assert.ok(sent[0].image, sent[0].text)
+  const metadata = await sharp(sent[0].image).metadata()
+  assert.equal(metadata.width, 4096)
+  assert.match(sent[0].caption, /Intensidad: x4/)
 })

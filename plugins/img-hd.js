@@ -35,16 +35,10 @@ function autoScale(origW, origH) {
   return 2
 }
 
-function parseScale(args, origW, origH) {
+function parseScale(args) {
   const input = (args.join(' ') || '').trim().toLowerCase()
-  if (!input) return autoScale(origW, origH)
-
-  const xMatch = input.match(/^(\d(?:\.\d)?)x$/)
-  if (xMatch) return clampScale(Number(xMatch[1]))
-
-  if (/^\d+(?:\.\d)?$/.test(input)) return clampScale(Number(input))
-
-  return autoScale(origW, origH)
+  const match = input.match(/^x(\d+(?:\.\d)?)$/) || input.match(/^(\d+(?:\.\d)?)x?$/)
+  return match ? clampScale(Number(match[1])) : null
 }
 
 function calcOutputDims(origW, origH, scale) {
@@ -68,18 +62,19 @@ async function loadImageBuffer(media, mime) {
   throw new Error('Formato no compatible')
 }
 
-async function enhanceToHd(buffer, dims) {
+async function enhanceToHd(buffer, dims, strength) {
+  const level = Math.max(2, strength) - 2
   const out = await sharp(buffer)
     .rotate()
     .normalize()
     .modulate({ brightness: 1.03, saturation: 1.1 })
-    .linear(1.35, -10)
+    .linear(1.8 + level * 0.4, -25 - level * 30)
     .resize(dims.width, dims.height, {
       kernel: sharp.kernel.lanczos3,
       fit: 'fill',
       withoutEnlargement: false
     })
-    .sharpen({ sigma: 1.5, m1: 2, m2: 3, y2: 35, y3: 70 })
+    .sharpen({ sigma: 2 + level * 0.5, m1: 4 + level * 2, m2: 6 + level * 2, y2: 50 + level * 10, y3: 100 + level * 20 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
 
@@ -99,7 +94,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
     if (!target) {
       return conn.sendMessage(m.chat, {
-        text: `*[❗] Enviá una *imagen* o *sticker* con el comando, o respondé a uno con ${usedPrefix + command}*\n\nEjemplos:\n> ${usedPrefix + command}\n> ${usedPrefix + command} 2x\n> ${usedPrefix + command} 3`,
+        text: `*[❗] Enviá una *imagen* o *sticker* con el comando, o respondé a uno con ${usedPrefix + command}*\n\nEjemplos:\n> ${usedPrefix + command}\n> ${usedPrefix + command} x2\n> ${usedPrefix + command} x3\n> ${usedPrefix + command} x4`,
         contextInfo: { ...rcanal.contextInfo }
       }, { quoted: m })
     }
@@ -110,12 +105,14 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
     const source = await loadImageBuffer(media, mime)
     const sourceMeta = await sharp(source).metadata()
-    const scale = parseScale(args, sourceMeta.width, sourceMeta.height)
+    const requestedScale = parseScale(args)
+    const scale = requestedScale ?? autoScale(sourceMeta.width, sourceMeta.height)
+    const strength = Math.max(2, requestedScale ?? 2)
     const dims = calcOutputDims(sourceMeta.width, sourceMeta.height, scale)
-    const { buffer, width, height } = await enhanceToHd(source, dims)
+    const { buffer, width, height } = await enhanceToHd(source, dims, strength)
 
     const actualScale = width / sourceMeta.width
-    const caption = `*[✓] Imagen mejorada localmente*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}`
+    const caption = `*[✓] Imagen mejorada localmente*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}\n> Intensidad: x${strength}`
 
     await conn.sendMessage(m.chat, {
       image: buffer,
