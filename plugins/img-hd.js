@@ -62,19 +62,22 @@ async function loadImageBuffer(media, mime) {
   throw new Error('Formato no compatible')
 }
 
-async function enhanceToHd(buffer, dims, strength) {
+async function enhanceToHd(buffer, dims, strength, smallImage) {
   const level = Math.max(2, strength) - 2
-  const out = await sharp(buffer)
-    .rotate()
-    .normalize()
-    .modulate({ brightness: 1.03, saturation: 1.05 })
-    .linear(1.3 + level * 0.08, -10 - level * 5)
+  let pipeline = sharp(buffer).rotate()
+  if (!smallImage) pipeline = pipeline.normalize()
+
+  const out = await pipeline
+    .modulate({ brightness: smallImage ? 1.04 : 1.03, saturation: smallImage ? 1.03 : 1.05 })
+    .linear(smallImage ? 1.12 + level * 0.04 : 1.3 + level * 0.08, smallImage ? -4 - level * 2 : -10 - level * 5)
     .resize(dims.width, dims.height, {
       kernel: sharp.kernel.lanczos3,
       fit: 'fill',
       withoutEnlargement: false
     })
-    .sharpen({ sigma: 1.35 + level * 0.15, m1: 1.5 + level * 0.35, m2: 2.4 + level * 0.4, y2: 25 + level * 5, y3: 45 + level * 5 })
+    .sharpen(smallImage
+      ? { sigma: 1 + level * 0.1, m1: 0.6 + level * 0.15, m2: 1.1 + level * 0.25, y2: 15 + level * 3, y3: 25 + level * 4 }
+      : { sigma: 1.35 + level * 0.15, m1: 1.5 + level * 0.35, m2: 2.4 + level * 0.4, y2: 25 + level * 5, y3: 45 + level * 5 })
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
     .toBuffer()
 
@@ -109,7 +112,8 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
     const scale = requestedScale ?? autoScale(sourceMeta.width, sourceMeta.height)
     const strength = Math.max(2, requestedScale ?? 2)
     const dims = calcOutputDims(sourceMeta.width, sourceMeta.height, scale)
-    const { buffer, width, height } = await enhanceToHd(source, dims, strength)
+    const smallImage = Math.max(sourceMeta.width, sourceMeta.height) < 500
+    const { buffer, width, height } = await enhanceToHd(source, dims, strength, smallImage)
 
     const actualScale = width / sourceMeta.width
     const caption = `*[✓] Imagen mejorada localmente*\n> Original: ${sourceMeta.width}×${sourceMeta.height} (${formatSize(media.length)})\n> Mejorada: ${width}×${height} (${formatSize(buffer.length)})\n> Escala: ×${actualScale.toFixed(2).replace(/\.00$/, '')}\n> Intensidad: x${strength}`
